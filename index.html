@@ -376,6 +376,56 @@
     .gate-box .login-sub{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#aaa;margin-bottom:24px;}
     .gate-box h3{font-family:Georgia,serif;font-size:20px;color:var(--teal-dark);margin-bottom:20px;}
     .gate-box .form-group{text-align:left;margin-bottom:16px;}
+
+    /* Keep all translated navigation labels visible on laptop displays. */
+    header{height:auto;min-height:70px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 20px;padding:12px 24px;}
+    .logo-area{grid-column:1;grid-row:1;min-width:0;}
+    .header-right{display:contents;}
+    .header-controls{grid-column:2;grid-row:1;display:flex;justify-content:flex-end;align-items:center;gap:10px;min-width:0;flex-wrap:wrap;}
+    header nav{grid-column:1 / -1;grid-row:2;display:flex;flex-wrap:wrap;gap:8px;}
+    header nav button{flex:1 1 auto;min-width:0;padding:10px 14px;font-size:13px;line-height:1.4;white-space:normal;overflow-wrap:anywhere;}
+    #logged-in-label{max-width:260px;overflow-wrap:anywhere;}
+    @media(max-width:1100px){
+      header{padding:12px 18px;}
+      header nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));}
+      header nav button{padding:10px 8px;}
+    }
+    @media(max-width:600px){
+      header{padding:10px 12px;gap:10px;}
+      .logo-area{gap:6px;}.logo-icon{width:36px;height:36px;}
+      .logo-text .brand{font-size:19px;}.logo-text .sub{font-size:9px;letter-spacing:1.5px;}
+      .header-controls{gap:6px;}
+      #logged-in-label{flex-basis:100%;max-width:none;text-align:right;font-size:11px;}
+      #btn-login-nav,#btn-logout-nav{padding:7px 10px;font-size:12px;}
+      .lang-btn{padding:7px 9px;gap:4px;}
+      header nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+      header nav button{font-size:12px;padding:9px 7px;}
+    }
+    /* Stock levels */
+    .stock-item-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:16px;}
+    .stock-delete{border:1px solid #f5c0c0;border-radius:8px;background:#fff0f0;color:#b3261e;padding:8px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;}
+    #stock-save.stock-confirm-delete{padding:12px;border:0;border-radius:10px;background:#e53935;color:white;font:inherit;font-weight:700;cursor:pointer;}
+    #stock-save.stock-confirm-delete:hover{background:#c62828;}
+    .stock-heading{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:24px;}
+    .stock-heading h2{font:24px Georgia,serif;color:var(--teal-dark);margin-bottom:9px;}
+    .stock-heading p,.stock-detail p{font-size:13px;color:#666;line-height:1.7;}
+    .stock-layout{display:grid;grid-template-columns:minmax(260px,390px) minmax(0,1fr);gap:24px;align-items:start;}
+    .stock-list-card{padding:24px;}.stock-list-card input[type=search]{width:100%;padding:11px 13px;border:1.5px solid var(--border);border-radius:10px;font:inherit;font-size:14px;background:var(--grey);}
+    #stock-list{margin-top:18px;}.stock-product{border:1px solid var(--border);border-radius:12px;margin-bottom:12px;overflow:hidden;}
+    .stock-product-row{display:flex;align-items:center;gap:6px;padding:5px;background:#f8fbfb;}
+    .stock-item-btn{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;min-width:0;flex:1;border:0;background:transparent;padding:12px 10px;cursor:pointer;color:var(--text);font-family:inherit;font-weight:600;font-size:13px;line-height:1.5;}
+    .stock-item-name{overflow-wrap:anywhere;}.stock-item-btn[aria-current=true]{background:var(--teal-light);border-radius:8px;}
+    .stock-add-child{flex:none;border:1px solid var(--border);background:white;border-radius:8px;padding:8px;color:var(--teal-dark);cursor:pointer;font-size:12px;}
+    .stock-child-list{padding:5px 8px 5px 23px;border-top:1px solid var(--border);}.stock-child-list .stock-item-btn{width:100%;font-weight:400;border-bottom:1px solid #eee;}.stock-child-list .stock-item-btn:last-child{border-bottom:0;}
+    .stock-badge{flex:none;display:inline-flex;align-items:center;gap:6px;border:1px solid #ddd;border-radius:20px;background:white;padding:3px 8px;font-size:12px;white-space:nowrap;color:#444;}
+    .stock-dot{width:8px;height:8px;border-radius:50%;background:var(--stock-color);}.stock-group-label{font-size:11px;color:#777;white-space:nowrap;}
+    .stock-empty{padding:24px 4px;font-size:13px;line-height:1.7;color:#777;}.stock-detail{min-height:450px;text-align:center;}.stock-detail h3{font:23px/1.4 Georgia,serif;overflow-wrap:anywhere;color:var(--teal-dark);margin:8px 0;}.stock-parent-name{font-size:12px;color:#888;}.stock-detail .stock-big-value{font-size:42px;font-weight:700;color:var(--stock-color);line-height:1.2;margin:12px 0 4px;}.stock-status{font-size:13px;font-weight:600;margin-bottom:20px;}
+    .stock-bottle-scene{position:relative;width:200px;height:275px;margin:25px auto 10px;}.stock-bottle-cap{position:absolute;top:0;left:70px;width:60px;height:24px;background:repeating-linear-gradient(90deg,#b8c9c7 0 3px,#dce7e5 3px 6px);border:2px solid #8ea9a6;border-radius:8px 8px 3px 3px;}.stock-bottle-neck{position:absolute;top:23px;left:76px;width:48px;height:32px;border:2px solid #adc7c4;background:#e9f6f54d;}.stock-bottle-body{position:absolute;top:48px;bottom:0;left:35px;right:35px;border:3px solid #adc7c4;border-radius:32px 32px 25px 25px;background:linear-gradient(90deg,#e7f0ee80,#ffffff20 50%,#dce9e780);overflow:hidden;box-shadow:inset 5px 0 13px #ffffffb0,5px 8px 15px #365e5810;}.stock-liquid{position:absolute;bottom:0;left:0;width:100%;height:var(--stock-level);background:linear-gradient(90deg,color-mix(in srgb,var(--stock-color) 65%,white),var(--stock-color));opacity:.78;border-top:3px solid #ffffff90;transition:height .4s,background .4s;}.stock-liquid:after{content:'';position:absolute;top:0;bottom:0;left:12px;width:12px;background:#ffffff70;border-radius:20px;}.stock-bottle-body:after{content:'';position:absolute;top:20px;left:10px;width:9px;height:45px;border-radius:10px;background:#ffffffb0;}.stock-tick{position:absolute;right:0;color:#777;font-size:10px;line-height:1;}.stock-tick:before{content:'—';margin-right:5px;color:#a9bfbc;}.stock-tick.top{top:50px;}.stock-tick.mid{top:158px;}.stock-tick.bottom{bottom:2px;}
+    .stock-updated{font-size:11px!important;margin-top:18px;}.stock-legend{display:flex;justify-content:center;gap:8px 14px;flex-wrap:wrap;padding-top:22px;margin-top:24px;border-top:1px solid #eee;font-size:11px;color:#666;}.stock-legend span{display:flex;gap:5px;align-items:center;}.stock-legend i{width:9px;height:9px;border-radius:50%;}.stock-error{color:#b3261e!important;font-size:13px;line-height:1.7;}.stock-error:empty{display:none;}
+    .stock-dialog{border:0;border-radius:18px;width:440px;max-width:calc(100vw - 28px);max-height:90dvh;padding:28px;background:white;box-shadow:0 24px 70px #0004;color:var(--text);margin:auto;overflow:auto;}.stock-dialog::backdrop{background:#1a3a3870;backdrop-filter:blur(3px);}.stock-dialog-head{display:flex;justify-content:space-between;align-items:start;gap:15px;}.stock-dialog-head h3{font:22px Georgia,serif;color:var(--teal-dark);line-height:1.4;}.stock-dialog-head button{background:none;border:0;font-size:21px;cursor:pointer;color:#777;}.stock-dialog #stock-dialog-context{font-size:13px;color:#777;line-height:1.6;margin:12px 0 20px;overflow-wrap:anywhere;}.stock-input-row{display:flex;gap:12px;align-items:center;}.stock-input-row input{width:100%;padding:12px;border:1.5px solid var(--border);border-radius:10px;font-size:22px;}#stock-level-slider{width:100%;margin:20px 0 8px;accent-color:var(--teal-dark);}.stock-preview{font-size:13px;font-weight:600;min-height:24px;}.stock-presets{display:flex;gap:7px;margin-top:14px;}.stock-presets button{flex:1;padding:8px 2px;border:1px solid var(--border);border-radius:8px;cursor:pointer;background:var(--grey);color:var(--teal-dark);}.stock-dialog-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:22px;}.stock-dialog button:disabled,#stock-add-product:disabled,.stock-set:disabled,.stock-add-child:disabled{opacity:.55;cursor:wait;}.stock-dialog-actions .close-btn{margin:0;}.stock-item-btn:focus-visible,.stock-add-child:focus-visible,.stock-presets button:focus-visible{outline:3px solid var(--orange);outline-offset:-3px;}
+    @media(max-width:760px){.stock-layout{grid-template-columns:1fr;}.stock-heading{align-items:flex-start;flex-wrap:wrap;}.stock-list-card,.stock-detail{padding:22px;}.stock-detail{min-height:0;}.stock-bottle-scene{margin-top:20px;}}
+    @media(prefers-reduced-motion:reduce){.stock-liquid{transition:none;}}
+
   </style>
 </head>
 <body>
@@ -419,13 +469,15 @@
     </div>
   </div>
   <div class="header-right">
-    <nav>
+    <nav aria-label="Main navigation">
       <button class="active" onclick="showPage('booking',this)" data-i18n="nav_book">📅 Book Appointment</button>
       <button onclick="showPage('calendar',this)" data-i18n="nav_calendar">🗓 Calendar</button>
       <button id="nav-staff-btn" onclick="showPage('staff',this)" style="display:none" data-i18n="nav_staff">👥 Staff</button>
       <button id="nav-services-btn" onclick="showPage('services',this)" style="display:none" data-i18n="nav_services">🛎 Services</button>
       <button id="nav-promos-btn" onclick="showPage('promos',this)" style="display:none" data-i18n="nav_promos">🏷️ Promotions</button>
+      <button id="nav-stock-btn" style="display:none" onclick="showPage('stock',this)" data-i18n="nav_stock">📦 Stock Levels</button>
     </nav>
+    <div class="header-controls">
     <span id="logged-in-label"></span>
     <button id="btn-login-nav" onclick="openLoginModal()" data-i18n="btn_login">🔐 Login</button>
     <button id="btn-logout-nav" onclick="doLogout()" data-i18n="btn_logout">Logout</button>
@@ -441,8 +493,24 @@
         <div class="lang-option" id="lang-opt-ru" onclick="setLang('ru')"><span class="lf">🇷🇺</span> Русский</div>
       </div>
     </div>
+    </div>
   </div>
 </header>
+
+<div class="page" id="page-stock">
+  <div class="stock-heading"><div><h2 data-i18n="stock_title">📦 Stock Levels</h2><p data-i18n="stk_intro">Select a product to check or update its remaining stock.</p></div><button type="button" class="btn-add-staff" id="stock-add-product" data-i18n="stk_add">+ Add product</button></div>
+  <div class="stock-layout">
+    <div class="card stock-list-card"><label for="stock-search" data-i18n="stk_search">Search products</label><input id="stock-search" type="search" autocomplete="off" data-i18n-placeholder="stk_search_ph" placeholder="Product or sub-product name"><div id="stock-list" aria-live="polite"></div></div>
+    <div class="card stock-detail" id="stock-detail" aria-live="polite"></div>
+  </div>
+</div>
+<dialog id="stock-dialog" class="stock-dialog" aria-labelledby="stock-dialog-title">
+  <form id="stock-form"><div class="stock-dialog-head"><h3 id="stock-dialog-title"></h3><button type="button" id="stock-dialog-close" aria-label="Close">✕</button></div><p id="stock-dialog-context"></p>
+    <div id="stock-name-group" class="form-group"><label for="stock-name" data-i18n="stk_name">Product name</label><input id="stock-name" type="text" maxlength="100" autocomplete="off"></div>
+    <div id="stock-level-group" class="form-group"><label for="stock-level-input" data-i18n="stk_remaining">Stock remaining (%)</label><div class="stock-input-row"><input id="stock-level-input" type="number" min="0" max="100" step="1" value="100" required><span>%</span></div><input id="stock-level-slider" type="range" min="0" max="100" step="1" value="100" aria-label="Stock remaining percentage"><div id="stock-preview" class="stock-preview"></div><div class="stock-presets" id="stock-presets"><button type="button" data-level="0">0%</button><button type="button" data-level="25">25%</button><button type="button" data-level="50">50%</button><button type="button" data-level="75">75%</button><button type="button" data-level="100">100%</button></div></div>
+    <p id="stock-form-error" class="stock-error" role="alert"></p><div class="stock-dialog-actions"><button type="button" class="close-btn" id="stock-cancel" data-i18n="confirm_cancel">Cancel</button><button type="submit" class="btn-add-staff" id="stock-save" data-i18n="stk_save">Save stock level</button></div>
+  </form>
+</dialog>
 
 <!-- BOOKING PAGE -->
 <div class="page active" id="page-booking">
@@ -897,7 +965,7 @@
 
 <script type="module">
   import { initializeApp }   from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
-  import { getFirestore, collection, addDoc, deleteDoc, updateDoc, doc, onSnapshot, serverTimestamp, getDoc, setDoc }
+  import { getFirestore, collection, addDoc, deleteDoc, updateDoc, doc, onSnapshot, serverTimestamp, getDoc, setDoc, writeBatch }
     from "https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js";
   import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
            createUserWithEmailAndPassword, updatePassword, fetchSignInMethodsForEmail,
@@ -924,6 +992,10 @@
   const svcCol    = collection(db,'services');
   const subSvcCol = collection(db,'subServices');
   const optCol    = collection(db,'subSubServices');
+  const stockProductsCol = collection(db,'stockProducts');
+  let stockProductsCache=[], selectedStockId=null, stockLoadState='loading';
+  let stockDialogMode='product', stockDialogTarget=null, stockSaving=false;
+  let unsubscribeStock=null;
 
   let appointmentsCache = [];
   let staffCache        = [];
@@ -944,7 +1016,6 @@
   function startDataListeners(){
     if(dataListenersStarted) return;
     dataListenersStarted = true;
-
     unsubData.push(onSnapshot(svcCol, snap=>{
       servicesCache = snap.docs.map(d=>({id:d.id,...d.data()}));
       servicesCache.sort(bySortOrder);
@@ -975,9 +1046,15 @@
   }
 
   function stopDataListeners(){
+    if(unsubscribeStock){unsubscribeStock();unsubscribeStock=null;}
     unsubData.forEach(fn=>{ try{ fn(); }catch(e){} });
     unsubData = [];
     dataListenersStarted = false;
+    stockProductsCache=[];selectedStockId=null;stockLoadState='loading';
+    document.getElementById('stock-dialog').close();
+    document.getElementById('stock-search').value='';
+    document.getElementById('stock-list').replaceChildren();
+    document.getElementById('stock-detail').replaceChildren();
     // Clear caches so nothing stale lingers after logout
     servicesCache=[]; subServicesCache=[]; optionsCache=[]; appointmentsCache=[];
   }
@@ -1010,6 +1087,8 @@
   // ── AUTH STATE ────────────────────────────────────────────────────
   onAuthStateChanged(auth, async user => {
     currentUser = user;
+    currentRole = null;
+    updateStockAccess();
     if(user){
       // Now authenticated → safe to start the auth-required data listeners
       startDataListeners();
@@ -1020,6 +1099,7 @@
         staffDoc = snap.docs[0]?.data();
       }
       currentRole = staffDoc?.role || null;
+      updateStockAccess();
       const displayName = staffDoc ? getLocalizedStaffName(staffDoc) : user.email;
       document.getElementById('logged-in-label').textContent = '👤 '+displayName;
       document.getElementById('logged-in-label').style.display='inline';
@@ -1053,6 +1133,7 @@
     if(currentUser){
       const me=staffCache.find(s=>nameToEmail(s.firstName,s.surname)===currentUser.email);
       currentRole=me?.role||null;
+      updateStockAccess();
       if(currentRole==='admin'){
         document.getElementById('nav-staff-btn').style.display='inline';
         document.getElementById('nav-services-btn').style.display='inline';
@@ -1202,6 +1283,7 @@
 
   // ── NAVIGATION ────────────────────────────────────────────────────
   function showPage(name,btn){
+    if(name==='stock'&&!canAccessStock()){showToast('🔒 '+t('stk_access_denied'));return;}
     if((name==='staff'||name==='services')&&currentRole!=='admin'){showToast('⚠️ Admin access required.');return;}
     document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
     document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
@@ -1212,6 +1294,7 @@
     if(name==='staff')    renderStaffPage();
     if(name==='services'){ renderSvcList(); if(activeSvcId) renderSubSvcPanel(activeSvcId); }
     if(name==='promos') renderPromosPage();
+    if(name==='stock') renderStock();
   }
 
   // ── SERVICE CHIPS ─────────────────────────────────────────────────
@@ -3207,9 +3290,258 @@
 
   document.getElementById('f-date').value=toDateStr(today);
 
+  // ── STOCK LEVELS ───────────────────────────────────────────────────
+
+  function canAccessStock(){
+    return !!currentUser && currentRole==='admin';
+  }
+  function updateStockAccess(){
+    const allowed=canAccessStock();
+    document.getElementById('nav-stock-btn').style.display=allowed?'inline':'none';
+    if(!allowed){
+      if(unsubscribeStock){unsubscribeStock();unsubscribeStock=null;}
+      document.getElementById('stock-dialog').close();
+      stockProductsCache=[];selectedStockId=null;stockLoadState='loading';
+      document.getElementById('stock-search').value='';
+      document.getElementById('stock-list').replaceChildren();
+      document.getElementById('stock-detail').replaceChildren();
+      if(document.getElementById('page-stock').classList.contains('active')){
+        document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+        document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+        document.getElementById('page-booking').classList.add('active');
+        document.querySelector('nav button').classList.add('active');
+      }
+    } else if(!unsubscribeStock){
+      stockLoadState='loading';
+      unsubscribeStock=onSnapshot(stockProductsCol,snap=>{
+        if(!canAccessStock())return;
+        stockProductsCache=snap.docs.map(d=>({...d.data(),id:d.id}));
+        stockLoadState='ready';
+        if(document.getElementById('page-stock').classList.contains('active'))renderStock();
+      },err=>{
+        if(!canAccessStock())return;
+        console.error('Stock listener error:',err);
+        stockLoadState='error';
+        if(document.getElementById('page-stock').classList.contains('active'))renderStock();
+      });
+    }
+  }
+
+  function stockBand(level){
+    if(level>=75)return 'green';
+    if(level>=40)return 'yellow';
+    if(level>=20)return 'orange';
+    return 'red';
+  }
+  function stockColor(level){
+    const bands={green:[75,100,[67,166,92],[19,130,68]],yellow:[40,74,[226,181,36],[209,185,59]],orange:[20,39,[228,110,38],[239,170,37]],red:[0,19,[169,28,38],[227,75,58]]};
+    const [min,max,from,to]=bands[stockBand(level)],f=(Math.max(min,Math.min(max,level))-min)/(max-min);
+    return `rgb(${from.map((v,i)=>Math.round(v+(to[i]-v)*f)).join(',')})`;
+  }
+  function validStockLevel(value){return value!=='' && value!==null && value!==undefined && Number.isInteger(Number(value)) && Number(value)>=0 && Number(value)<=100;}
+  function stockChildren(id){return stockProductsCache.filter(p=>p.parentId===id).sort((a,b)=>String(a.name).localeCompare(String(b.name),currentLang));}
+  function stockBadge(product){
+    if(!validStockLevel(product.level))return `<span class="stock-badge">${esc(t('stk_unset'))}</span>`;
+    const n=Number(product.level);return `<span class="stock-badge" style="--stock-color:${stockColor(n)}"><i class="stock-dot" aria-hidden="true"></i>${n}%</span>`;
+  }
+  function renderStock(){
+    if(!canAccessStock()){updateStockAccess();return;}
+    const list=document.getElementById('stock-list');
+    document.getElementById('stock-add-product').disabled=stockLoadState!=='ready';
+    if(stockLoadState!=='ready'){
+      list.innerHTML=`<p class="${stockLoadState==='error'?'stock-error':'stock-empty'}">${esc(t(stockLoadState==='error'?'stk_load_error':'stk_loading'))}</p>`;
+      document.getElementById('stock-detail').innerHTML=`<p class="stock-empty">${esc(t(stockLoadState==='error'?'stk_load_error':'stk_select'))}</p>`;
+      return;
+    }
+    const query=document.getElementById('stock-search').value.trim().toLocaleLowerCase(currentLang);
+    const parents=stockProductsCache.filter(p=>!p.parentId).sort((a,b)=>String(a.name).localeCompare(String(b.name),currentLang));
+    let count=0;
+    list.innerHTML=parents.map(parent=>{
+      const children=stockChildren(parent.id),parentMatch=String(parent.name).toLocaleLowerCase(currentLang).includes(query);
+      const visibleChildren=children.filter(c=>parentMatch||String(c.name).toLocaleLowerCase(currentLang).includes(query));
+      if(!parentMatch&&!visibleChildren.length)return '';count++;
+      return `<div class="stock-product"><div class="stock-product-row"><button type="button" class="stock-item-btn" data-stock-id="${esc(parent.id)}" aria-current="${selectedStockId===parent.id}"><span class="stock-item-name">${esc(parent.name)}</span>${children.length?`<span class="stock-group-label">${children.length} ${esc(t('stk_variants'))}</span>`:stockBadge(parent)}</button><button type="button" class="stock-add-child" data-stock-parent="${esc(parent.id)}" aria-label="${esc(t('stk_add_sub')+' · '+parent.name)}" title="${esc(t('stk_add_sub'))}">＋</button></div>${children.length?`<div class="stock-child-list">${visibleChildren.map(c=>`<button type="button" class="stock-item-btn" data-stock-id="${esc(c.id)}" aria-current="${selectedStockId===c.id}"><span class="stock-item-name">${esc(c.name)}</span>${stockBadge(c)}</button>`).join('')}</div>`:''}</div>`;
+    }).join('');
+    if(!count)list.innerHTML=`<p class="stock-empty">${esc(t(query?'stk_no_match':'stk_empty'))}</p>`;
+    renderStockDetail();
+  }
+  function renderStockDetail(){
+    if(!canAccessStock()){updateStockAccess();return;}
+    const panel=document.getElementById('stock-detail'),product=stockProductsCache.find(p=>p.id===selectedStockId);
+    if(!product){panel.innerHTML=`<p class="stock-empty">${esc(t('stk_select'))}</p>`;return;}
+    const children=stockChildren(product.id),parent=stockProductsCache.find(p=>p.id===product.parentId);
+    const actions=`<div class="stock-item-actions"><button type="button" class="sc-edit-btn" data-stock-rename="${esc(product.id)}">${esc(t('modal_edit'))}</button><button type="button" class="stock-delete" data-stock-delete="${esc(product.id)}">${esc(t('modal_delete'))}</button></div>`;
+    if(children.length){
+      panel.innerHTML=`<h3>${esc(product.name)}</h3><p>${esc(t('stk_group_hint'))}</p><div class="stock-child-list">${children.map(c=>`<button type="button" class="stock-item-btn" data-stock-id="${esc(c.id)}"><span class="stock-item-name">${esc(c.name)}</span>${stockBadge(c)}</button>`).join('')}</div><button type="button" class="btn-add-staff" style="margin-top:25px" data-stock-parent="${esc(product.id)}">${esc(t('stk_add_sub'))}</button>${actions}`;
+      return;
+    }
+    const known=validStockLevel(product.level),level=known?Number(product.level):0,color=known?stockColor(level):'#a6b9b5';
+    const date=product.updatedAt?.toDate?.();
+    const updated=date?new Intl.DateTimeFormat({en:'en-GB',hy:'hy-AM',ru:'ru-RU'}[currentLang]||'en-GB',{dateStyle:'medium',timeStyle:'short'}).format(date):'';
+    panel.innerHTML=`${parent?`<div class="stock-parent-name">${esc(parent.name)}</div>`:''}<h3>${esc(product.name)}</h3><p>${esc(t('stk_remaining'))}</p>
+      <div class="stock-bottle-scene" role="img" aria-label="${esc(known?product.name+': '+level+'% · '+t('stk_'+stockBand(level)):t('stk_unset'))}" style="--stock-level:${level}%;--stock-color:${color}"><div class="stock-bottle-cap"></div><div class="stock-bottle-neck"></div><div class="stock-bottle-body"><div class="stock-liquid"></div></div><span class="stock-tick top">100%</span><span class="stock-tick mid">50%</span><span class="stock-tick bottom">0%</span></div>
+      <div class="stock-big-value" style="--stock-color:${color}">${known?level+'%':esc(t('stk_unset'))}</div><div class="stock-status">${known?esc(t('stk_'+stockBand(level))):''}</div><button type="button" class="btn-add-staff stock-set" data-stock-edit="${esc(product.id)}">${esc(t('stk_set'))}</button>${!product.parentId?`<div style="margin-top:16px"><button type="button" class="stock-add-child" data-stock-parent="${esc(product.id)}">${esc(t('stk_add_sub'))}</button></div>`:''}${actions}<p class="stock-updated">${updated?esc(t('stk_updated')+' '+updated):esc(t('stk_just_saved'))}</p>
+      <div class="stock-legend"><span><i style="background:#239247"></i>75–100% · ${esc(t('stk_green'))}</span><span><i style="background:#ddb929"></i>40–74% · ${esc(t('stk_yellow'))}</span><span><i style="background:#eb8a27"></i>20–39% · ${esc(t('stk_orange'))}</span><span><i style="background:#d43932"></i>0–19% · ${esc(t('stk_red'))}</span></div>`;
+  }
+  function openStockDialog(mode,id=null){
+    if(!canAccessStock()||stockLoadState!=='ready')return;
+    const product=stockProductsCache.find(p=>p.id===id);
+    const renaming=mode==='rename',deleting=mode==='delete';
+    if((renaming||deleting)&&!product)return;
+    if(mode==='level'&&(!product||stockChildren(id).length))return;
+    if(mode==='child'&&(!product||product.parentId))return;
+    stockDialogMode=mode;stockDialogTarget=id;
+    const form=document.getElementById('stock-form');form.reset();
+    const level=mode==='level'&&validStockLevel(product.level)?Number(product.level):100;
+    const nameInput=document.getElementById('stock-name'),levelInput=document.getElementById('stock-level-input');
+    nameInput.required=mode!=='level'&&!deleting;
+    document.getElementById('stock-name-group').hidden=!nameInput.required;
+    levelInput.required=!renaming&&!deleting;
+    document.getElementById('stock-level-group').hidden=!levelInput.required;
+    if(renaming)nameInput.value=product.name;
+    const title={level:'stk_set',child:'stk_add_sub',product:'stk_add',rename:'modal_edit',delete:'modal_delete'};
+    document.getElementById('stock-dialog-title').textContent=t(title[mode]);
+    let context=product?.name??t('stk_create_hint');
+    if(mode==='child')context+=' · '+t('stk_child_hint');
+    if(deleting)context+=' — '+t(stockChildren(id).length?'stk_delete_group':'stk_delete_item');
+    document.getElementById('stock-dialog-context').textContent=context;
+    levelInput.value=level;
+    document.getElementById('stock-level-slider').value=level;
+    document.getElementById('stock-form-error').textContent='';
+    const save=document.getElementById('stock-save');
+    save.textContent=t(deleting?'confirm_yes':renaming?'stk_save_name':'stk_save');
+    save.classList.toggle('stock-confirm-delete',deleting);
+    save.classList.toggle('btn-add-staff',!deleting);
+    save.disabled=false;
+    if(levelInput.required)updateStockPreview();
+    document.getElementById('stock-dialog').showModal();
+    (deleting?document.getElementById('stock-cancel'):mode==='level'?levelInput:nameInput).focus();
+  }
+  function closeStockDialog(){if(!stockSaving)document.getElementById('stock-dialog').close();}
+  function updateStockPreview(){
+    const input=document.getElementById('stock-level-input'),preview=document.getElementById('stock-preview');
+    if(!validStockLevel(input.value)){preview.textContent=t('stk_invalid');preview.style.color='#b3261e';return;}
+    const n=Number(input.value);document.getElementById('stock-level-slider').value=n;
+    preview.textContent=n+'% · '+t('stk_'+stockBand(n));preview.style.color=stockColor(n);
+  }
+  async function saveStock(event){
+    event.preventDefault();if(stockSaving)return;
+    const error=document.getElementById('stock-form-error');error.textContent='';
+    if(!canAccessStock()){error.textContent=t('stk_access_denied');return;}
+    if(stockLoadState!=='ready'){error.textContent=t('stk_load_error');return;}
+    const mode=stockDialogMode,targetId=stockDialogTarget,userId=currentUser.uid;
+    const raw=document.getElementById('stock-level-input').value,name=document.getElementById('stock-name').value.trim();
+    const target=stockProductsCache.find(p=>p.id===targetId);
+    const renaming=mode==='rename',deleting=mode==='delete';
+    if(mode!=='product'&&!target){error.textContent=t('stk_load_error');return;}
+    if(!renaming&&!deleting&&!validStockLevel(raw)){error.textContent=t('stk_invalid');return;}
+    if(mode==='level'&&stockChildren(targetId).length){error.textContent=t('stk_group_hint');return;}
+    if(mode==='child'&&target.parentId){error.textContent=t('stk_load_error');return;}
+    if(mode!=='level'&&!deleting){
+      if(!name){error.textContent=t('stk_name_required');return;}
+      const parentId=mode==='child'?targetId:renaming?(target.parentId||null):null;
+      const normalizedName=name.toLocaleLowerCase(currentLang);
+      const duplicate=stockProductsCache.some(p=>
+        (!renaming||p.id!==targetId)&&(p.parentId||null)===parentId&&
+        String(p.name).trim().toLocaleLowerCase(currentLang)===normalizedName);
+      if(duplicate){error.textContent=t('stk_duplicate');return;}
+    }
+    const save=document.getElementById('stock-save'),saveLabel=save.textContent;
+    stockSaving=true;document.querySelectorAll('#stock-form input,#stock-form button').forEach(el=>el.disabled=true);
+    save.textContent=t(deleting?'stk_deleting':'stk_saving');
+    try{
+      if(deleting){
+        const batch=writeBatch(db),children=stockChildren(targetId);
+        batch.delete(doc(stockProductsCol,targetId));
+        children.forEach(child=>batch.delete(doc(stockProductsCol,child.id)));
+        await batch.commit();
+        if(currentUser?.uid===userId)selectedStockId=target.parentId||null;
+      }else if(renaming){
+        await updateDoc(doc(stockProductsCol,targetId),{name});
+      }else{
+        const data={level:Number(raw),updatedAt:serverTimestamp(),updatedBy:userId};
+        if(mode==='level')await updateDoc(doc(stockProductsCol,targetId),data);
+        else{
+          const created=await addDoc(stockProductsCol,{...data,name,parentId:mode==='child'?targetId:null,createdAt:serverTimestamp()});
+          if(currentUser?.uid===userId)selectedStockId=created.id;
+        }
+      }
+      if(currentUser?.uid===userId){
+        document.getElementById('stock-dialog').close();
+        showToast(t(deleting?'stk_deleted':renaming?'stk_renamed':'stk_saved'));
+        renderStock();
+      }
+    }catch(err){
+      console.error('Stock change failed:',err);
+      if(currentUser?.uid===userId)error.textContent=t(deleting?'stk_delete_error':'stk_save_error');
+    }finally{
+      stockSaving=false;
+      document.querySelectorAll('#stock-form input,#stock-form button').forEach(el=>el.disabled=false);
+      save.textContent=saveLabel;
+    }
+  }
+  document.getElementById('stock-add-product').addEventListener('click',()=>openStockDialog('product'));
+  document.getElementById('stock-search').addEventListener('input',renderStock);
+  document.getElementById('page-stock').addEventListener('click',event=>{
+    const selected=event.target.closest('[data-stock-id]'),add=event.target.closest('[data-stock-parent]'),edit=event.target.closest('[data-stock-edit]');
+    const rename=event.target.closest('[data-stock-rename]'),remove=event.target.closest('[data-stock-delete]');
+    if(selected){selectedStockId=selected.dataset.stockId;renderStock();}
+    else if(add)openStockDialog('child',add.dataset.stockParent);
+    else if(edit)openStockDialog('level',edit.dataset.stockEdit);
+    else if(rename)openStockDialog('rename',rename.dataset.stockRename);
+    else if(remove)openStockDialog('delete',remove.dataset.stockDelete);
+  });
+  document.getElementById('stock-form').addEventListener('submit',saveStock);
+  document.getElementById('stock-dialog-close').addEventListener('click',closeStockDialog);
+  document.getElementById('stock-cancel').addEventListener('click',closeStockDialog);
+  document.getElementById('stock-dialog').addEventListener('cancel',event=>{if(stockSaving)event.preventDefault();});
+  document.getElementById('stock-level-input').addEventListener('input',updateStockPreview);
+  document.getElementById('stock-level-slider').addEventListener('input',event=>{document.getElementById('stock-level-input').value=event.target.value;updateStockPreview();});
+  document.getElementById('stock-presets').addEventListener('click',event=>{const button=event.target.closest('[data-level]');if(button){document.getElementById('stock-level-input').value=button.dataset.level;updateStockPreview();}});
+
   // ── TRANSLATIONS ─────────────────────────────────────────────────
   const TRANSLATIONS = {
     en: {
+      stk_access_denied:"Admin access is required for Stock Levels.",
+      stk_intro:"Select a product to check or update its remaining stock.",
+      stk_add:"+ Add product",
+      stk_add_sub:"+ Add sub-product",
+      stk_search:"Search products",
+      stk_search_ph:"Product or sub-product name",
+      stk_remaining:"Stock remaining (%)",
+      stk_save:"Save stock level",
+      stk_save_name:"Save name",
+      stk_delete_item:"Delete this item from Stock Levels?",
+      stk_delete_group:"Delete this product and all its sub-products from Stock Levels?",
+      stk_deleting:"Deleting…",
+      stk_deleted:"✓ Item deleted.",
+      stk_renamed:"✓ Name saved.",
+      stk_delete_error:"Could not delete this item. Check your connection and account permissions, then try again.",
+      stk_set:"Set stock level",
+      stk_name:"Product name",
+      stk_variants:"sub-products",
+      stk_loading:"Loading stock…",
+      stk_load_error:"Stock could not be loaded. Check your connection and account permissions, then sign in again.",
+      stk_select:"Select a product or sub-product to see its stock bottle and remaining level.",
+      stk_empty:"No products yet. Add your first product to start tracking stock.",
+      stk_no_match:"No matching products.",
+      stk_group_hint:"This product has sub-products. Select one below to view or update its own stock level.",
+      stk_updated:"Last updated:",
+      stk_just_saved:"Changes are shared with the team when saved.",
+      stk_unset:"Not set",
+      stk_green:"Green",
+      stk_yellow:"Yellow",
+      stk_orange:"Orange",
+      stk_red:"Red",
+      stk_invalid:"Enter a whole percentage from 0 to 100.",
+      stk_name_required:"Enter a product name.",
+      stk_duplicate:"A product with this name already exists in this group.",
+      stk_saved:"✓ Stock saved.",
+      stk_saving:"Saving…",
+      stk_save_error:"Could not save stock. Check your connection and account permissions, then try again. Your changes have not been confirmed.",
+      stk_create_hint:"Create a product with its current remaining percentage. You can add sub-products later.",
+      stk_child_hint:"Stock will be tracked separately for each sub-product, instead of for the parent.",
+      nav_stock:'📦 Stock Levels', stock_title:'📦 Stock Levels', stock_placeholder:'Stock management functionality will be added here.',
       nav_book:'📅 Book Appointment', nav_calendar:'🗓 Calendar',
       nav_staff:'👥 Staff', nav_services:'🛎 Services',
       btn_login:'🔐 Login', btn_logout:'Logout',
@@ -3300,6 +3632,46 @@
       protected_account:'This account is protected and cannot be deleted.',
     },
     hy: {
+      stk_access_denied:"Պաշարների բաժնի համար պահանջվում է ադմինիստրատորի հասանելիություն։",
+      stk_intro:"Ընտրեք ապրանքը՝ պաշարի մնացորդը տեսնելու կամ թարմացնելու համար։",
+      stk_add:"+ Ավելացնել ապրանք",
+      stk_add_sub:"+ Ավելացնել ենթաապրանք",
+      stk_search:"Որոնել ապրանքներ",
+      stk_search_ph:"Ապրանքի կամ ենթաապրանքի անվանում",
+      stk_remaining:"Պաշարի մնացորդ (%)",
+      stk_save:"Պահպանել պաշարի մակարդակը",
+      stk_save_name:"Պահպանել անունը",
+      stk_delete_item:"Ջնջե՞լ այս ապրանքը պաշարների ցանկից։",
+      stk_delete_group:"Ջնջե՞լ այս ապրանքը և դրա բոլոր ենթաապրանքները պաշարների ցանկից։",
+      stk_deleting:"Ջնջվում է…",
+      stk_deleted:"✓ Ապրանքը ջնջված է։",
+      stk_renamed:"✓ Անունը պահպանված է։",
+      stk_delete_error:"Չհաջողվեց ջնջել ապրանքը։ Ստուգեք կապը և հաշվի թույլտվությունները, ապա կրկին փորձեք։",
+      stk_set:"Սահմանել պաշարի մակարդակը",
+      stk_name:"Ապրանքի անվանում",
+      stk_variants:"ենթաապրանք",
+      stk_loading:"Պաշարները բեռնվում են…",
+      stk_load_error:"Պաշարները չհաջողվեց բեռնել։ Ստուգեք կապը և ձեր հասանելիությունը, ապա կրկին մուտք գործեք։",
+      stk_select:"Ընտրեք ապրանք կամ ենթաապրանք՝ շիշը և պաշարի մնացորդը տեսնելու համար։",
+      stk_empty:"Դեռ ապրանքներ չկան։ Ավելացրեք առաջին ապրանքը։",
+      stk_no_match:"Համապատասխան ապրանքներ չեն գտնվել։",
+      stk_group_hint:"Այս ապրանքն ունի ենթաապրանքներ։ Ընտրեք դրանցից մեկը՝ դրա պաշարը տեսնելու կամ թարմացնելու համար։",
+      stk_updated:"Վերջին թարմացումը՝",
+      stk_just_saved:"Պահպանված փոփոխությունները հասանելի են նաև թիմին։",
+      stk_unset:"Սահմանված չէ",
+      stk_green:"Կանաչ",
+      stk_yellow:"Դեղին",
+      stk_orange:"Նարնջագույն",
+      stk_red:"Կարմիր",
+      stk_invalid:"Մուտքագրեք ամբողջ թիվ՝ 0-ից 100։",
+      stk_name_required:"Մուտքագրեք ապրանքի անվանումը։",
+      stk_duplicate:"Այս խմբում այդ անվամբ ապրանք արդեն կա։",
+      stk_saved:"✓ Պաշարը պահպանված է։",
+      stk_saving:"Պահպանվում է…",
+      stk_save_error:"Պաշարը չհաջողվեց պահպանել։ Ստուգեք կապը և հասանելիությունը, ապա կրկին փորձեք։ Փոփոխությունների պահպանումը հաստատված չէ։",
+      stk_create_hint:"Ավելացրեք ապրանքը և նշեք պաշարի ընթացիկ տոկոսը։ Ենթաապրանքներ կարող եք ավելացնել հետո։",
+      stk_child_hint:"Պաշարը կհաշվառվի յուրաքանչյուր ենթաապրանքի համար առանձին, ոչ թե հիմնական ապրանքի։",
+      nav_stock:'📦 Պաշարներ', stock_title:'📦 Պաշարներ', stock_placeholder:'Պաշարների կառավարման գործառույթները կավելացվեն այստեղ։',
       nav_book:'📅 Ամրագրել այց',
       nav_calendar:'🗓 Ամրագրումների օրացույց',
       nav_staff:'👥 Մասնագետներ',
@@ -3422,6 +3794,46 @@
     },
 
     ru: {
+      stk_access_denied:"Для раздела запасов требуется доступ администратора.",
+      stk_intro:"Выберите продукт, чтобы посмотреть или обновить остаток.",
+      stk_add:"+ Добавить продукт",
+      stk_add_sub:"+ Добавить подпродукт",
+      stk_search:"Поиск продуктов",
+      stk_search_ph:"Название продукта или подпродукта",
+      stk_remaining:"Остаток запаса (%)",
+      stk_save:"Сохранить уровень запаса",
+      stk_save_name:"Сохранить название",
+      stk_delete_item:"Удалить эту позицию из списка запасов?",
+      stk_delete_group:"Удалить этот товар и все его подтовары из списка запасов?",
+      stk_deleting:"Удаление…",
+      stk_deleted:"✓ Позиция удалена.",
+      stk_renamed:"✓ Название сохранено.",
+      stk_delete_error:"Не удалось удалить позицию. Проверьте подключение и права доступа, затем повторите попытку.",
+      stk_set:"Установить уровень запаса",
+      stk_name:"Название продукта",
+      stk_variants:"подпродуктов",
+      stk_loading:"Загрузка запасов…",
+      stk_load_error:"Не удалось загрузить запасы. Проверьте подключение и права доступа, затем войдите снова.",
+      stk_select:"Выберите продукт или подпродукт, чтобы увидеть бутылку и уровень остатка.",
+      stk_empty:"Продуктов пока нет. Добавьте первый продукт.",
+      stk_no_match:"Совпадений не найдено.",
+      stk_group_hint:"У этого продукта есть подпродукты. Выберите один из них, чтобы посмотреть или обновить его запас.",
+      stk_updated:"Обновлено:",
+      stk_just_saved:"Сохранённые изменения доступны команде.",
+      stk_unset:"Не задано",
+      stk_green:"Зелёный",
+      stk_yellow:"Жёлтый",
+      stk_orange:"Оранжевый",
+      stk_red:"Красный",
+      stk_invalid:"Введите целое число от 0 до 100.",
+      stk_name_required:"Введите название продукта.",
+      stk_duplicate:"Продукт с таким названием уже существует в этой группе.",
+      stk_saved:"✓ Запас сохранён.",
+      stk_saving:"Сохранение…",
+      stk_save_error:"Не удалось сохранить запас. Проверьте подключение и права доступа, затем повторите попытку. Изменения не подтверждены.",
+      stk_create_hint:"Добавьте продукт и укажите текущий остаток в процентах. Подпродукты можно добавить позже.",
+      stk_child_hint:"Запас будет учитываться отдельно для каждого подпродукта, а не для основного продукта.",
+      nav_stock:'📦 Остатки запасов', stock_title:'📦 Остатки запасов', stock_placeholder:'Функции управления запасами будут добавлены здесь.',
       nav_book:'📅 Записаться', nav_calendar:'🗓 Календарь',
       nav_staff:'👥 Персонал', nav_services:'🛎 Услуги',
       btn_login:'🔐 Войти', btn_logout:'Выйти',
@@ -3545,6 +3957,7 @@
     renderStaffDropdown();
     renderBookingServiceChips();
     renderSidebar();
+    if(document.getElementById('page-stock')?.classList.contains('active')) renderStock();
     if(document.getElementById('page-calendar')?.classList.contains('active')) renderCal();
     if(document.getElementById('page-promos')?.classList.contains('active')) renderPromosPage();
     if(document.getElementById('page-staff')?.classList.contains('active')) renderStaffPage();
