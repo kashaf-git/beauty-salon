@@ -404,7 +404,7 @@
     /* Stock levels */
     #stock-capacity{width:100%;min-height:46px;padding:11px 14px;border:1.5px solid var(--border);border-radius:10px;background:var(--grey);color:var(--text);font:inherit;font-size:16px;transition:border-color .2s,box-shadow .2s;}
     #stock-capacity:focus{border-color:var(--teal);background:var(--white);outline:none;}
-    #stock-capacity-hint{margin-top:6px;color:#666;font-size:12px;line-height:1.5;}
+    #stock-capacity-hint,#stock-quantity-hint{margin-top:6px;color:#666;font-size:12px;line-height:1.5;}
     .stock-item-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:16px;}
     .stock-delete{border:1px solid #f5c0c0;border-radius:8px;background:#fff0f0;color:#b3261e;padding:8px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;}
     #stock-save.stock-confirm-delete{padding:12px;border:0;border-radius:10px;background:#e53935;color:white;font:inherit;font-weight:700;cursor:pointer;}
@@ -412,21 +412,31 @@
     .stock-heading{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:24px;}
     .stock-heading h2{font:24px Georgia,serif;color:var(--teal-dark);margin-bottom:9px;}
     .stock-heading p,.stock-detail p{font-size:13px;color:#666;line-height:1.7;}
-    .stock-layout{display:grid;grid-template-columns:minmax(260px,390px) minmax(0,1fr);gap:24px;align-items:start;}
+    .stock-list-card .stock-child-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px;padding:10px;}
+    .stock-list-card .stock-child-list .stock-item-btn{border:1px solid var(--border);border-radius:8px;}
+    #page-stock .stock-item-btn:hover{background:var(--teal-light);}
+    #stock-detail-dialog{width:520px;}
     .stock-list-card{padding:24px;}.stock-list-card input[type=search]{width:100%;padding:11px 13px;border:1.5px solid var(--border);border-radius:10px;font:inherit;font-size:14px;background:var(--grey);}
     #stock-list{margin-top:18px;}.stock-product{border:1px solid var(--border);border-radius:12px;margin-bottom:12px;overflow:hidden;}
     .stock-product-row{display:flex;align-items:center;gap:6px;padding:5px;background:#f8fbfb;}
     .stock-item-btn{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;min-width:0;flex:1;border:0;background:transparent;padding:12px 10px;cursor:pointer;color:var(--text);font-family:inherit;font-weight:600;font-size:13px;line-height:1.5;}
     .stock-item-name{overflow-wrap:anywhere;}.stock-item-btn[aria-current=true]{background:var(--teal-light);border-radius:8px;}
     .stock-add-child{flex:none;border:1px solid var(--border);background:white;border-radius:8px;padding:8px;color:var(--teal-dark);cursor:pointer;font-size:12px;}
-    .stock-child-list{padding:5px 8px 5px 23px;border-top:1px solid var(--border);}.stock-child-list .stock-item-btn{width:100%;font-weight:400;border-bottom:1px solid #eee;}.stock-child-list .stock-item-btn:last-child{border-bottom:0;}
+    .stock-child-list{padding:5px 8px 5px 23px;border-top:1px solid var(--border);}.stock-child-list .stock-item-btn{width:100%;font-weight:400;border-bottom:1px solid #eee;}.stock-child-list .stock-item-btn:last-child:not(.stock-item-with-quantity){border-bottom:0;}
+    .stock-item-btn.stock-item-with-quantity{align-items:stretch;padding:0;gap:0;border:1px solid var(--border);border-radius:8px;background:var(--white);}
+    .stock-item-btn.stock-item-with-quantity:hover{background:#f8fbfb;}
+    .stock-item-with-quantity .stock-item-name{flex:1;align-self:center;min-width:0;padding:10px;}
+    .stock-item-with-quantity .stock-badge{align-self:center;margin-right:8px;}
+    .stock-quantity-badge{display:flex;align-items:center;justify-content:center;min-width:40px;padding:6px 8px;border-radius:7px 0 0 7px;border-right:1px solid var(--border);background:var(--teal-light);color:var(--text);font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;}
+    #stock-quantity{width:100%;min-height:46px;padding:11px 14px;border:1.5px solid var(--border);border-radius:10px;background:var(--grey);color:var(--text);font:inherit;font-size:16px;}
+    #stock-quantity:focus{border-color:var(--teal);background:var(--white);outline:none;}
     .stock-badge{flex:none;display:inline-flex;align-items:center;gap:6px;border:1px solid #ddd;border-radius:20px;background:white;padding:3px 8px;font-size:12px;white-space:nowrap;color:#444;}
     .stock-dot{width:8px;height:8px;border-radius:50%;background:var(--stock-color);}.stock-group-label{font-size:11px;color:#777;white-space:nowrap;}
-    .stock-empty{padding:24px 4px;font-size:13px;line-height:1.7;color:#777;}.stock-detail{min-height:450px;text-align:center;}.stock-detail h3{font:23px/1.4 Georgia,serif;overflow-wrap:anywhere;color:var(--teal-dark);margin:8px 0;}.stock-parent-name{font-size:12px;color:#888;}.stock-detail .stock-big-value{font-size:42px;font-weight:700;color:var(--stock-color);line-height:1.2;margin:12px 0 4px;}.stock-status{font-size:13px;font-weight:600;margin-bottom:20px;}
+    .stock-empty{padding:24px 4px;font-size:13px;line-height:1.7;color:#777;}.stock-detail{text-align:center;}.stock-detail h3{font:23px/1.4 Georgia,serif;overflow-wrap:anywhere;color:var(--teal-dark);margin:8px 0;}.stock-parent-name{font-size:12px;color:#888;}.stock-detail .stock-big-value{font-size:42px;font-weight:700;color:var(--stock-color);line-height:1.2;margin:12px 0 4px;}.stock-status{font-size:13px;font-weight:600;margin-bottom:20px;}
     .stock-bottle-scene{position:relative;width:200px;height:275px;margin:25px auto 10px;}.stock-bottle-cap{position:absolute;top:0;left:70px;width:60px;height:24px;background:repeating-linear-gradient(90deg,#b8c9c7 0 3px,#dce7e5 3px 6px);border:2px solid #8ea9a6;border-radius:8px 8px 3px 3px;}.stock-bottle-neck{position:absolute;top:23px;left:76px;width:48px;height:32px;border:2px solid #adc7c4;background:#e9f6f54d;}.stock-bottle-body{position:absolute;top:48px;bottom:0;left:35px;right:35px;border:3px solid #adc7c4;border-radius:32px 32px 25px 25px;background:linear-gradient(90deg,#e7f0ee80,#ffffff20 50%,#dce9e780);overflow:hidden;box-shadow:inset 5px 0 13px #ffffffb0,5px 8px 15px #365e5810;}.stock-liquid{position:absolute;bottom:0;left:0;width:100%;height:var(--stock-level);background:linear-gradient(90deg,color-mix(in srgb,var(--stock-color) 65%,white),var(--stock-color));opacity:.78;border-top:3px solid #ffffff90;transition:height .4s,background .4s;}.stock-liquid:after{content:'';position:absolute;top:0;bottom:0;left:12px;width:12px;background:#ffffff70;border-radius:20px;}.stock-bottle-body:after{content:'';position:absolute;top:20px;left:10px;width:9px;height:45px;border-radius:10px;background:#ffffffb0;}.stock-tick{position:absolute;right:0;color:#777;font-size:10px;line-height:1;}.stock-tick:before{content:'—';margin-right:5px;color:#a9bfbc;}.stock-tick.top{top:50px;}.stock-tick.mid{top:158px;}.stock-tick.bottom{bottom:2px;}
     .stock-updated{font-size:11px!important;margin-top:18px;}.stock-legend{display:flex;justify-content:center;gap:8px 14px;flex-wrap:wrap;padding-top:22px;margin-top:24px;border-top:1px solid #eee;font-size:11px;color:#666;}.stock-legend span{display:flex;gap:5px;align-items:center;}.stock-legend i{width:9px;height:9px;border-radius:50%;}.stock-error{color:#b3261e!important;font-size:13px;line-height:1.7;}.stock-error:empty{display:none;}
     .stock-dialog{border:0;border-radius:18px;width:440px;max-width:calc(100vw - 28px);max-height:90dvh;padding:28px;background:white;box-shadow:0 24px 70px #0004;color:var(--text);margin:auto;overflow:auto;}.stock-dialog::backdrop{background:#1a3a3870;backdrop-filter:blur(3px);}.stock-dialog-head{display:flex;justify-content:space-between;align-items:start;gap:15px;}.stock-dialog-head h3{font:22px Georgia,serif;color:var(--teal-dark);line-height:1.4;}.stock-dialog-head button{background:none;border:0;font-size:21px;cursor:pointer;color:#777;}.stock-dialog #stock-dialog-context{font-size:13px;color:#777;line-height:1.6;margin:12px 0 20px;overflow-wrap:anywhere;}.stock-input-row{display:flex;gap:12px;align-items:center;}.stock-input-row input{width:100%;padding:12px;border:1.5px solid var(--border);border-radius:10px;font-size:22px;}#stock-level-slider{width:100%;margin:20px 0 8px;accent-color:var(--teal-dark);}.stock-preview{font-size:13px;font-weight:600;min-height:24px;}.stock-presets{display:flex;gap:7px;margin-top:14px;}.stock-presets button{flex:1;padding:8px 2px;border:1px solid var(--border);border-radius:8px;cursor:pointer;background:var(--grey);color:var(--teal-dark);}.stock-dialog-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:22px;}.stock-dialog button:disabled,#stock-add-product:disabled,.stock-set:disabled,.stock-add-child:disabled{opacity:.55;cursor:wait;}.stock-dialog-actions .close-btn{margin:0;}.stock-item-btn:focus-visible,.stock-add-child:focus-visible,.stock-presets button:focus-visible{outline:3px solid var(--orange);outline-offset:-3px;}
-    @media(max-width:760px){.stock-layout{grid-template-columns:1fr;}.stock-heading{align-items:flex-start;flex-wrap:wrap;}.stock-list-card,.stock-detail{padding:22px;}.stock-detail{min-height:0;}.stock-bottle-scene{margin-top:20px;}}
+    @media(max-width:760px){.stock-heading{align-items:flex-start;flex-wrap:wrap;}.stock-list-card{padding:16px;}.stock-bottle-scene{margin-top:20px;}}
     @media(prefers-reduced-motion:reduce){.stock-liquid{transition:none;}}
 
   </style>
@@ -502,15 +512,17 @@
 
 <div class="page" id="page-stock">
   <div class="stock-heading"><div><h2 data-i18n="stock_title">📦 Stock Levels</h2><p data-i18n="stk_intro">Select a product to check or update its remaining stock.</p></div><button type="button" class="btn-add-staff" id="stock-add-product" data-i18n="stk_add">+ Add product</button></div>
-  <div class="stock-layout">
-    <div class="card stock-list-card"><label for="stock-search" data-i18n="stk_search">Search products</label><input id="stock-search" type="search" autocomplete="off" data-i18n-placeholder="stk_search_ph" placeholder="Product or sub-product name"><div id="stock-list" aria-live="polite"></div></div>
-    <div class="card stock-detail" id="stock-detail" aria-live="polite"></div>
-  </div>
+  <div class="card stock-list-card"><label for="stock-search" data-i18n="stk_search">Search products</label><input id="stock-search" type="search" autocomplete="off" data-i18n-placeholder="stk_search_ph" placeholder="Product or sub-product name"><div id="stock-list" aria-live="polite"></div></div>
 </div>
+<dialog id="stock-detail-dialog" class="stock-dialog" aria-labelledby="stock-detail-title">
+  <div class="stock-dialog-head"><h3 id="stock-detail-title" data-i18n="stock_title">Stock Levels</h3><button type="button" id="stock-detail-close" aria-label="Close" autofocus>✕</button></div>
+  <div class="stock-detail" id="stock-detail" aria-live="polite"></div>
+</dialog>
 <dialog id="stock-dialog" class="stock-dialog" aria-labelledby="stock-dialog-title">
   <form id="stock-form"><div class="stock-dialog-head"><h3 id="stock-dialog-title"></h3><button type="button" id="stock-dialog-close" aria-label="Close">✕</button></div><p id="stock-dialog-context"></p>
     <div id="stock-name-group" class="form-group"><label for="stock-name" data-i18n="stk_name">Product name</label><input id="stock-name" type="text" maxlength="100" autocomplete="off"></div>
     <div id="stock-capacity-group" class="form-group" hidden><label for="stock-capacity" data-i18n="stk_capacity">Full weight in grams (optional)</label><input id="stock-capacity" type="number" min="0" step="any" aria-describedby="stock-capacity-hint"><p id="stock-capacity-hint" data-i18n="stk_capacity_hint">Leave blank to track stock as a percentage.</p></div>
+    <div id="stock-quantity-group" class="form-group"><label for="stock-quantity" data-i18n="stk_quantity">Quantity in stock</label><input id="stock-quantity" type="number" min="0" max="9007199254740991" step="1" inputmode="numeric" aria-describedby="stock-quantity-hint"><p id="stock-quantity-hint" data-i18n="stk_quantity_hint">Count all units left, including the open one.</p></div>
     <div id="stock-level-group" class="form-group"><label for="stock-level-input" id="stock-level-label">Stock remaining (%)</label><div class="stock-input-row"><input id="stock-level-input" type="number" min="0" max="100" step="1" value="100" required><span id="stock-level-unit">%</span></div><input id="stock-level-slider" type="range" min="0" max="100" step="1" value="100" aria-label="Stock remaining percentage"><div id="stock-preview" class="stock-preview"></div><div class="stock-presets" id="stock-presets"><button type="button" data-level="0">0%</button><button type="button" data-level="25">25%</button><button type="button" data-level="50">50%</button><button type="button" data-level="75">75%</button><button type="button" data-level="100">100%</button></div></div>
     <p id="stock-form-error" class="stock-error" role="alert"></p><div class="stock-dialog-actions"><button type="button" class="close-btn" id="stock-cancel" data-i18n="confirm_cancel">Cancel</button><button type="submit" class="btn-add-staff" id="stock-save" data-i18n="stk_save">Save stock level</button></div>
   </form>
@@ -1058,6 +1070,7 @@
     document.getElementById('stock-dialog').close();
     document.getElementById('stock-search').value='';
     document.getElementById('stock-list').replaceChildren();
+    document.getElementById('stock-detail-dialog').close();
     document.getElementById('stock-detail').replaceChildren();
     // Clear caches so nothing stale lingers after logout
     servicesCache=[]; subServicesCache=[]; optionsCache=[]; appointmentsCache=[];
@@ -3308,6 +3321,7 @@
       stockProductsCache=[];selectedStockId=null;stockLoadState='loading';
       document.getElementById('stock-search').value='';
       document.getElementById('stock-list').replaceChildren();
+      document.getElementById('stock-detail-dialog').close();
       document.getElementById('stock-detail').replaceChildren();
       if(document.getElementById('page-stock').classList.contains('active')){
         document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
@@ -3371,6 +3385,16 @@
     return `rgb(${from.map((v,i)=>Math.round(v+(to[i]-v)*f)).join(',')})`;
   }
   function stockChildren(id){return stockProductsCache.filter(p=>p.parentId===id).sort((a,b)=>String(a.name).localeCompare(String(b.name),currentLang));}
+  function stockQuantityLabel(quantity){
+    if(!Number.isSafeInteger(quantity)||quantity<0)return t('stk_quantity_unset');
+    return t('stk_quantity_count').replace('{n}',new Intl.NumberFormat(currentLang).format(quantity));
+  }
+  function stockItemContent(product){
+    const quantity=product.quantity;
+    const label=stockQuantityLabel(quantity);
+    const count=Number.isSafeInteger(quantity)&&quantity>=0?new Intl.NumberFormat(currentLang).format(quantity):'–';
+    return `<span class="stock-quantity-badge" title="${esc(label)}" aria-label="${esc(label)}">${esc(count)}</span><span class="stock-item-name">${esc(product.name)}</span>${stockBadge(product)}`;
+  }
   function stockBadge(product){
     const capacity=stockCapacity(product.capacityGrams);
     if(!validStockLevel(product.level,capacity))return `<span class="stock-badge">${esc(t('stk_unset'))}</span>`;
@@ -3390,7 +3414,7 @@
     document.getElementById('stock-add-product').disabled=stockLoadState!=='ready';
     if(stockLoadState!=='ready'){
       list.innerHTML=`<p class="${stockLoadState==='error'?'stock-error':'stock-empty'}">${esc(t(stockLoadState==='error'?'stk_load_error':'stk_loading'))}</p>`;
-      document.getElementById('stock-detail').innerHTML=`<p class="stock-empty">${esc(t(stockLoadState==='error'?'stk_load_error':'stk_select'))}</p>`;
+      document.getElementById('stock-detail-dialog').close();
       return;
     }
     const query=document.getElementById('stock-search').value.trim().toLocaleLowerCase(currentLang);
@@ -3400,19 +3424,19 @@
       const children=stockChildren(parent.id),parentMatch=String(parent.name).toLocaleLowerCase(currentLang).includes(query);
       const visibleChildren=children.filter(c=>parentMatch||String(c.name).toLocaleLowerCase(currentLang).includes(query));
       if(!parentMatch&&!visibleChildren.length)return '';count++;
-      return `<div class="stock-product"><div class="stock-product-row"><button type="button" class="stock-item-btn" data-stock-id="${esc(parent.id)}" aria-current="${selectedStockId===parent.id}"><span class="stock-item-name">${esc(parent.name)}</span>${children.length?`<span class="stock-group-label">${children.length} ${esc(t('stk_variants'))}</span>`:stockBadge(parent)}</button><button type="button" class="stock-add-child" data-stock-parent="${esc(parent.id)}" aria-label="${esc(t('stk_add_sub')+' · '+parent.name)}" title="${esc(t('stk_add_sub'))}">＋</button></div>${children.length?`<div class="stock-child-list">${visibleChildren.map(c=>`<button type="button" class="stock-item-btn" data-stock-id="${esc(c.id)}" aria-current="${selectedStockId===c.id}"><span class="stock-item-name">${esc(c.name)}</span>${stockBadge(c)}</button>`).join('')}</div>`:''}</div>`;
+      return `<div class="stock-product"><div class="stock-product-row"><button type="button" class="stock-item-btn${children.length?'':' stock-item-with-quantity'}" data-stock-id="${esc(parent.id)}" aria-haspopup="dialog">${children.length?`<span class="stock-item-name">${esc(parent.name)}</span><span class="stock-group-label">${children.length} ${esc(t('stk_variants'))}</span>`:stockItemContent(parent)}</button><button type="button" class="stock-add-child" data-stock-parent="${esc(parent.id)}" aria-label="${esc(t('stk_add_sub')+' · '+parent.name)}" title="${esc(t('stk_add_sub'))}">＋</button></div>${visibleChildren.length?`<div class="stock-child-list">${visibleChildren.map(c=>`<button type="button" class="stock-item-btn stock-item-with-quantity" data-stock-id="${esc(c.id)}" aria-haspopup="dialog">${stockItemContent(c)}</button>`).join('')}</div>`:''}</div>`;
     }).join('');
     if(!count)list.innerHTML=`<p class="stock-empty">${esc(t(query?'stk_no_match':'stk_empty'))}</p>`;
-    renderStockDetail();
+    if(document.getElementById('stock-detail-dialog').open)renderStockDetail();
   }
   function renderStockDetail(){
     if(!canAccessStock()){updateStockAccess();return;}
     const panel=document.getElementById('stock-detail'),product=stockProductsCache.find(p=>p.id===selectedStockId);
-    if(!product){panel.innerHTML=`<p class="stock-empty">${esc(t('stk_select'))}</p>`;return;}
+    if(!product){document.getElementById('stock-detail-dialog').close();return;}
     const children=stockChildren(product.id),parent=stockProductsCache.find(p=>p.id===product.parentId);
     const actions=`<div class="stock-item-actions"><button type="button" class="sc-edit-btn" data-stock-rename="${esc(product.id)}">${esc(t('modal_edit'))}</button><button type="button" class="stock-delete" data-stock-delete="${esc(product.id)}">${esc(t('modal_delete'))}</button></div>`;
     if(children.length){
-      panel.innerHTML=`<h3>${esc(product.name)}</h3><p>${esc(t('stk_group_hint'))}</p><div class="stock-child-list">${children.map(c=>`<button type="button" class="stock-item-btn" data-stock-id="${esc(c.id)}"><span class="stock-item-name">${esc(c.name)}</span>${stockBadge(c)}</button>`).join('')}</div><button type="button" class="btn-add-staff" style="margin-top:25px" data-stock-parent="${esc(product.id)}">${esc(t('stk_add_sub'))}</button>${actions}`;
+      panel.innerHTML=`<h3>${esc(product.name)}</h3><p>${esc(t('stk_group_hint'))}</p><div class="stock-child-list">${children.map(c=>`<button type="button" class="stock-item-btn stock-item-with-quantity" data-stock-id="${esc(c.id)}">${stockItemContent(c)}</button>`).join('')}</div><button type="button" class="btn-add-staff" style="margin-top:25px" data-stock-parent="${esc(product.id)}">${esc(t('stk_add_sub'))}</button>${actions}`;
       return;
     }
     const capacity=stockCapacity(product.capacityGrams),known=validStockLevel(product.level,capacity);
@@ -3420,7 +3444,7 @@
     const color=known?stockColor(level,band):'#a6b9b5',label=known?stockLabel(amount,capacity):t('stk_unset');
     const date=product.updatedAt?.toDate?.();
     const updated=date?new Intl.DateTimeFormat({en:'en-GB',hy:'hy-AM',ru:'ru-RU'}[currentLang]||'en-GB',{dateStyle:'medium',timeStyle:'short'}).format(date):'';
-    panel.innerHTML=`${parent?`<div class="stock-parent-name">${esc(parent.name)}</div>`:''}<h3>${esc(product.name)}</h3><p>${esc(t(capacity?'stk_remaining_grams':'stk_remaining'))}</p>
+    panel.innerHTML=`${parent?`<div class="stock-parent-name">${esc(parent.name)}</div>`:''}<h3>${esc(product.name)}</h3><p><strong>${esc(t('stk_quantity'))}:</strong> ${esc(stockQuantityLabel(product.quantity))}</p><p>${esc(t(capacity?'stk_remaining_grams':'stk_remaining'))}</p>
       <div class="stock-bottle-scene" role="img" aria-label="${esc(known?product.name+': '+label+' · '+t('stk_'+band[0]):t('stk_unset'))}" style="--stock-level:${level}%;--stock-color:${color}"><div class="stock-bottle-cap"></div><div class="stock-bottle-neck"></div><div class="stock-bottle-body"><div class="stock-liquid"></div></div><span class="stock-tick top">${esc(stockLabel(stockAmount(100,capacity),capacity))}</span><span class="stock-tick mid">${esc(stockLabel(stockAmount(50,capacity),capacity))}</span><span class="stock-tick bottom">${esc(stockLabel(stockAmount(0,capacity),capacity))}</span></div>
       <div class="stock-big-value" style="--stock-color:${color}">${esc(label)}</div><div class="stock-status">${known?esc(t('stk_'+band[0])):''}</div><button type="button" class="btn-add-staff stock-set" data-stock-edit="${esc(product.id)}">${esc(t('stk_set'))}</button>${!product.parentId?`<div style="margin-top:16px"><button type="button" class="stock-add-child" data-stock-parent="${esc(product.id)}">${esc(t('stk_add_sub'))}</button></div>`:''}${actions}<p class="stock-updated">${updated?esc(t('stk_updated')+' '+updated):esc(t('stk_just_saved'))}</p>
       <div class="stock-legend">${stockLegend(capacity)}</div>`;
@@ -3444,6 +3468,8 @@
     document.getElementById('stock-name-group').hidden=!nameInput.required;
     levelInput.required=!renaming&&!deleting;
     document.getElementById('stock-level-group').hidden=!levelInput.required;
+    document.getElementById('stock-quantity-group').hidden=!levelInput.required;
+    document.getElementById('stock-quantity').value=mode==='level'?(product.quantity??''):'';
     if(renaming)nameInput.value=product.name;
     const title={level:'stk_set',child:'stk_add_sub',product:'stk_add',rename:'modal_edit',delete:'modal_delete'};
     document.getElementById('stock-dialog-title').textContent=t(title[mode]);
@@ -3508,6 +3534,11 @@
     const renaming=mode==='rename',deleting=mode==='delete';
     if(mode!=='product'&&!target){error.textContent=t('stk_load_error');return;}
     const capacity=stockDialogCapacity();
+    const quantityInput=document.getElementById('stock-quantity').value;
+    const quantity=quantityInput===''?null:Number(quantityInput);
+    if(!renaming&&!deleting&&quantity!==null&&(!Number.isSafeInteger(quantity)||quantity<0)){
+      error.textContent=t('stk_invalid_quantity');return;
+    }
     if(!renaming&&!deleting&&!validStockLevel(raw,capacity)){
       error.textContent=t(capacity?'stk_invalid_grams':'stk_invalid');return;
     }
@@ -3535,7 +3566,7 @@
       }else if(renaming){
         await updateDoc(doc(stockProductsCol,targetId),{name});
       }else{
-        const data={level:Number(raw),updatedAt:serverTimestamp(),updatedBy:userId};
+        const data={level:Number(raw),quantity,updatedAt:serverTimestamp(),updatedBy:userId};
         if(mode==='level')await updateDoc(doc(stockProductsCol,targetId),data);
         else{
           const created=await addDoc(stockProductsCol,{...data,...(capacity?{capacityGrams:capacity}:{}),name,parentId:mode==='child'?targetId:null,createdAt:serverTimestamp()});
@@ -3558,14 +3589,32 @@
   }
   document.getElementById('stock-add-product').addEventListener('click',()=>openStockDialog('product'));
   document.getElementById('stock-search').addEventListener('input',renderStock);
-  document.getElementById('page-stock').addEventListener('click',event=>{
+  function handleStockAction(event){
     const selected=event.target.closest('[data-stock-id]'),add=event.target.closest('[data-stock-parent]'),edit=event.target.closest('[data-stock-edit]');
     const rename=event.target.closest('[data-stock-rename]'),remove=event.target.closest('[data-stock-delete]');
-    if(selected){selectedStockId=selected.dataset.stockId;renderStock();}
+    if(selected){
+      if(!canAccessStock()||stockLoadState!=='ready')return;
+      const productId=selected.dataset.stockId;
+      if(!stockProductsCache.some(product=>product.id===productId))return;
+      const dialog=document.getElementById('stock-detail-dialog');
+      selectedStockId=productId;
+      renderStockDetail();
+      if(!dialog.open)dialog.showModal();
+      document.getElementById('stock-detail-close').focus();
+    }
     else if(add)openStockDialog('child',add.dataset.stockParent);
     else if(edit)openStockDialog('level',edit.dataset.stockEdit);
     else if(rename)openStockDialog('rename',rename.dataset.stockRename);
     else if(remove)openStockDialog('delete',remove.dataset.stockDelete);
+  }
+  const stockDetailDialog=document.getElementById('stock-detail-dialog');
+  document.getElementById('page-stock').addEventListener('click',handleStockAction);
+  stockDetailDialog.addEventListener('click',handleStockAction);
+  document.getElementById('stock-detail-close').addEventListener('click',()=>stockDetailDialog.close());
+  stockDetailDialog.addEventListener('close',()=>{
+    if(stockDetailDialog.open||!canAccessStock())return;
+    const item=document.querySelector(`#stock-list [data-stock-id="${CSS.escape(selectedStockId??'')}"]`);
+    (item||document.getElementById('stock-search')).focus({preventScroll:true});
   });
   document.getElementById('stock-form').addEventListener('submit',saveStock);
   document.getElementById('stock-dialog-close').addEventListener('click',closeStockDialog);
@@ -3594,6 +3643,11 @@
       stk_search:"Search products",
       stk_search_ph:"Product or sub-product name",
       stk_remaining:"Stock remaining (%)",
+      stk_quantity:"Quantity in stock",
+      stk_quantity_hint:"Count all units left, including the open one.",
+      stk_quantity_count:"{n} in stock",
+      stk_quantity_unset:"Quantity not set",
+      stk_invalid_quantity:"Enter a whole quantity of zero or more.",
       stk_remaining_grams:"Stock remaining (grams)",
       stk_capacity:"Full weight in grams (optional)",
       stk_capacity_hint:"Leave blank to track stock as a percentage.",
@@ -3730,6 +3784,11 @@
       stk_search:"Որոնել ապրանքներ",
       stk_search_ph:"Ապրանքի կամ ենթաապրանքի անվանում",
       stk_remaining:"Պաշարի մնացորդ (%)",
+      stk_quantity:"Քանակը պահեստում",
+      stk_quantity_hint:"Հաշվեք մնացած բոլոր միավորները՝ ներառյալ բացվածը։",
+      stk_quantity_count:"Պահեստում՝ {n}",
+      stk_quantity_unset:"Քանակը նշված չէ",
+      stk_invalid_quantity:"Մուտքագրեք զրո կամ դրական ամբողջ թիվ։",
       stk_remaining_grams:"Պաշարի մնացորդ (գրամ)",
       stk_capacity:"Ամբողջական քաշը գրամով (ըստ ցանկության)",
       stk_capacity_hint:"Տոկոսով հետևելու համար թողեք դատարկ։",
@@ -3898,6 +3957,11 @@
       stk_search:"Поиск продуктов",
       stk_search_ph:"Название продукта или подпродукта",
       stk_remaining:"Остаток запаса (%)",
+      stk_quantity:"Количество в наличии",
+      stk_quantity_hint:"Учитывайте все оставшиеся единицы, включая открытую упаковку.",
+      stk_quantity_count:"В наличии: {n}",
+      stk_quantity_unset:"Количество не указано",
+      stk_invalid_quantity:"Введите целое число от нуля.",
       stk_remaining_grams:"Остаток запаса (граммы)",
       stk_capacity:"Вес полной упаковки в граммах (необязательно)",
       stk_capacity_hint:"Оставьте поле пустым для учёта в процентах.",
