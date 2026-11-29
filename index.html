@@ -223,8 +223,8 @@
     .modal .detail{margin-bottom:8px;font-size:14px;}
     .modal .detail strong{color:var(--teal-dark);}
     .modal-btn-row{display:flex;gap:10px;margin-top:20px;}
-    .modal .close-btn{flex:1;padding:11px;border:none;border-radius:10px;background:var(--teal-dark);color:white;font-size:14px;font-weight:700;cursor:pointer;transition:background .2s;}
-    .modal .close-btn:hover{background:#357a7a;}
+    .modal .close-btn,.stock-dialog .close-btn{flex:1;padding:11px;border:none;border-radius:10px;background:var(--teal-dark);color:white;font-size:14px;font-weight:700;cursor:pointer;transition:background .2s;}
+    .modal .close-btn:hover,.stock-dialog .close-btn:hover{background:#357a7a;}
     .modal .delete-appt-btn{flex:1;padding:11px;border:1.5px solid #f5c0c0;border-radius:10px;background:#fff0f0;color:#c00;font-size:14px;font-weight:700;cursor:pointer;transition:background .2s;}
     .modal .delete-appt-btn:hover{background:#ffe0e0;}
     .modal .edit-appt-btn{flex:1;padding:11px;border:1.5px solid var(--teal);border-radius:10px;background:var(--teal-light);color:var(--teal-dark);font-size:14px;font-weight:700;cursor:pointer;transition:background .2s;}
@@ -402,6 +402,9 @@
       header nav button{font-size:12px;padding:9px 7px;}
     }
     /* Stock levels */
+    #stock-capacity{width:100%;min-height:46px;padding:11px 14px;border:1.5px solid var(--border);border-radius:10px;background:var(--grey);color:var(--text);font:inherit;font-size:16px;transition:border-color .2s,box-shadow .2s;}
+    #stock-capacity:focus{border-color:var(--teal);background:var(--white);outline:none;}
+    #stock-capacity-hint{margin-top:6px;color:#666;font-size:12px;line-height:1.5;}
     .stock-item-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:16px;}
     .stock-delete{border:1px solid #f5c0c0;border-radius:8px;background:#fff0f0;color:#b3261e;padding:8px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;}
     #stock-save.stock-confirm-delete{padding:12px;border:0;border-radius:10px;background:#e53935;color:white;font:inherit;font-weight:700;cursor:pointer;}
@@ -507,7 +510,8 @@
 <dialog id="stock-dialog" class="stock-dialog" aria-labelledby="stock-dialog-title">
   <form id="stock-form"><div class="stock-dialog-head"><h3 id="stock-dialog-title"></h3><button type="button" id="stock-dialog-close" aria-label="Close">✕</button></div><p id="stock-dialog-context"></p>
     <div id="stock-name-group" class="form-group"><label for="stock-name" data-i18n="stk_name">Product name</label><input id="stock-name" type="text" maxlength="100" autocomplete="off"></div>
-    <div id="stock-level-group" class="form-group"><label for="stock-level-input" data-i18n="stk_remaining">Stock remaining (%)</label><div class="stock-input-row"><input id="stock-level-input" type="number" min="0" max="100" step="1" value="100" required><span>%</span></div><input id="stock-level-slider" type="range" min="0" max="100" step="1" value="100" aria-label="Stock remaining percentage"><div id="stock-preview" class="stock-preview"></div><div class="stock-presets" id="stock-presets"><button type="button" data-level="0">0%</button><button type="button" data-level="25">25%</button><button type="button" data-level="50">50%</button><button type="button" data-level="75">75%</button><button type="button" data-level="100">100%</button></div></div>
+    <div id="stock-capacity-group" class="form-group" hidden><label for="stock-capacity" data-i18n="stk_capacity">Full weight in grams (optional)</label><input id="stock-capacity" type="number" min="0" step="any" aria-describedby="stock-capacity-hint"><p id="stock-capacity-hint" data-i18n="stk_capacity_hint">Leave blank to track stock as a percentage.</p></div>
+    <div id="stock-level-group" class="form-group"><label for="stock-level-input" id="stock-level-label">Stock remaining (%)</label><div class="stock-input-row"><input id="stock-level-input" type="number" min="0" max="100" step="1" value="100" required><span id="stock-level-unit">%</span></div><input id="stock-level-slider" type="range" min="0" max="100" step="1" value="100" aria-label="Stock remaining percentage"><div id="stock-preview" class="stock-preview"></div><div class="stock-presets" id="stock-presets"><button type="button" data-level="0">0%</button><button type="button" data-level="25">25%</button><button type="button" data-level="50">50%</button><button type="button" data-level="75">75%</button><button type="button" data-level="100">100%</button></div></div>
     <p id="stock-form-error" class="stock-error" role="alert"></p><div class="stock-dialog-actions"><button type="button" class="close-btn" id="stock-cancel" data-i18n="confirm_cancel">Cancel</button><button type="submit" class="btn-add-staff" id="stock-save" data-i18n="stk_save">Save stock level</button></div>
   </form>
 </dialog>
@@ -3327,22 +3331,58 @@
     }
   }
 
-  function stockBand(level){
-    if(level>=75)return 'green';
-    if(level>=40)return 'yellow';
-    if(level>=20)return 'orange';
-    return 'red';
+  const stockPercentBands=[
+    ['green',75,100,[67,166,92],[19,130,68]],
+    ['yellow',40,74,[226,181,36],[209,185,59]],
+    ['orange',20,39,[228,110,38],[239,170,37]],
+    ['red',0,19,[169,28,38],[227,75,58]]
+  ];
+  const stockGramBands=[
+    stockPercentBands[0],
+    ['orange',50,75,stockPercentBands[2][3],stockPercentBands[2][4]],
+    ['yellow',25,50,stockPercentBands[1][3],stockPercentBands[1][4]],
+    ['red',0,25,stockPercentBands[3][3],stockPercentBands[3][4]]
+  ];
+  function stockCapacity(value){
+    const grams=Number(value);
+    return Number.isFinite(grams)&&grams>0?grams:0;
   }
-  function stockColor(level){
-    const bands={green:[75,100,[67,166,92],[19,130,68]],yellow:[40,74,[226,181,36],[209,185,59]],orange:[20,39,[228,110,38],[239,170,37]],red:[0,19,[169,28,38],[227,75,58]]};
-    const [min,max,from,to]=bands[stockBand(level)],f=(Math.max(min,Math.min(max,level))-min)/(max-min);
+  function validStockLevel(value,capacity=0){
+    if(value===''||value==null)return false;
+    const amount=Number(value);
+    return Number.isFinite(amount)&&amount>=0&&(capacity?amount<=capacity:Number.isInteger(amount)&&amount<=100);
+  }
+  function stockPercentage(amount,capacity){
+    return capacity?Number((amount/capacity*100).toPrecision(15)):amount;
+  }
+  function stockAmount(percent,capacity){
+    if(!capacity||percent===100)return capacity||percent;
+    return Number((capacity*(percent/100)).toPrecision(15));
+  }
+  function stockLabel(amount,capacity){
+    return capacity?new Intl.NumberFormat(currentLang,{maximumSignificantDigits:15}).format(amount)+' '+t('stk_gram_unit'):amount+'%';
+  }
+  function stockBand(level,capacity){
+    return (capacity?stockGramBands:stockPercentBands).find(([,min])=>level>=min);
+  }
+  function stockColor(level,band){
+    const [,min,max,from,to]=band;
+    const f=(Math.max(min,Math.min(max,level))-min)/(max-min);
     return `rgb(${from.map((v,i)=>Math.round(v+(to[i]-v)*f)).join(',')})`;
   }
-  function validStockLevel(value){return value!=='' && value!==null && value!==undefined && Number.isInteger(Number(value)) && Number(value)>=0 && Number(value)<=100;}
   function stockChildren(id){return stockProductsCache.filter(p=>p.parentId===id).sort((a,b)=>String(a.name).localeCompare(String(b.name),currentLang));}
   function stockBadge(product){
-    if(!validStockLevel(product.level))return `<span class="stock-badge">${esc(t('stk_unset'))}</span>`;
-    const n=Number(product.level);return `<span class="stock-badge" style="--stock-color:${stockColor(n)}"><i class="stock-dot" aria-hidden="true"></i>${n}%</span>`;
+    const capacity=stockCapacity(product.capacityGrams);
+    if(!validStockLevel(product.level,capacity))return `<span class="stock-badge">${esc(t('stk_unset'))}</span>`;
+    const amount=Number(product.level),level=stockPercentage(amount,capacity);
+    return `<span class="stock-badge" style="--stock-color:${stockColor(level,stockBand(level,capacity))}"><i class="stock-dot" aria-hidden="true"></i>${esc(stockLabel(amount,capacity))}</span>`;
+  }
+  function stockLegend(capacity){
+    const ranges=capacity?['75–100%','50–<75%','25–<50%','0–<25%']:['75–100%','40–74%','20–39%','0–19%'];
+    const colors={green:"#239247",yellow:"#ddb929",orange:"#eb8a27",red:"#d43932"};
+    return (capacity?stockGramBands:stockPercentBands).map(([color],index)=>
+      `<span><i style="background:${colors[color]}"></i>${esc(ranges[index])} · ${esc(t('stk_'+color))}</span>`
+    ).join('');
   }
   function renderStock(){
     if(!canAccessStock()){updateStockAccess();return;}
@@ -3375,13 +3415,15 @@
       panel.innerHTML=`<h3>${esc(product.name)}</h3><p>${esc(t('stk_group_hint'))}</p><div class="stock-child-list">${children.map(c=>`<button type="button" class="stock-item-btn" data-stock-id="${esc(c.id)}"><span class="stock-item-name">${esc(c.name)}</span>${stockBadge(c)}</button>`).join('')}</div><button type="button" class="btn-add-staff" style="margin-top:25px" data-stock-parent="${esc(product.id)}">${esc(t('stk_add_sub'))}</button>${actions}`;
       return;
     }
-    const known=validStockLevel(product.level),level=known?Number(product.level):0,color=known?stockColor(level):'#a6b9b5';
+    const capacity=stockCapacity(product.capacityGrams),known=validStockLevel(product.level,capacity);
+    const amount=known?Number(product.level):0,level=stockPercentage(amount,capacity),band=stockBand(level,capacity);
+    const color=known?stockColor(level,band):'#a6b9b5',label=known?stockLabel(amount,capacity):t('stk_unset');
     const date=product.updatedAt?.toDate?.();
     const updated=date?new Intl.DateTimeFormat({en:'en-GB',hy:'hy-AM',ru:'ru-RU'}[currentLang]||'en-GB',{dateStyle:'medium',timeStyle:'short'}).format(date):'';
-    panel.innerHTML=`${parent?`<div class="stock-parent-name">${esc(parent.name)}</div>`:''}<h3>${esc(product.name)}</h3><p>${esc(t('stk_remaining'))}</p>
-      <div class="stock-bottle-scene" role="img" aria-label="${esc(known?product.name+': '+level+'% · '+t('stk_'+stockBand(level)):t('stk_unset'))}" style="--stock-level:${level}%;--stock-color:${color}"><div class="stock-bottle-cap"></div><div class="stock-bottle-neck"></div><div class="stock-bottle-body"><div class="stock-liquid"></div></div><span class="stock-tick top">100%</span><span class="stock-tick mid">50%</span><span class="stock-tick bottom">0%</span></div>
-      <div class="stock-big-value" style="--stock-color:${color}">${known?level+'%':esc(t('stk_unset'))}</div><div class="stock-status">${known?esc(t('stk_'+stockBand(level))):''}</div><button type="button" class="btn-add-staff stock-set" data-stock-edit="${esc(product.id)}">${esc(t('stk_set'))}</button>${!product.parentId?`<div style="margin-top:16px"><button type="button" class="stock-add-child" data-stock-parent="${esc(product.id)}">${esc(t('stk_add_sub'))}</button></div>`:''}${actions}<p class="stock-updated">${updated?esc(t('stk_updated')+' '+updated):esc(t('stk_just_saved'))}</p>
-      <div class="stock-legend"><span><i style="background:#239247"></i>75–100% · ${esc(t('stk_green'))}</span><span><i style="background:#ddb929"></i>40–74% · ${esc(t('stk_yellow'))}</span><span><i style="background:#eb8a27"></i>20–39% · ${esc(t('stk_orange'))}</span><span><i style="background:#d43932"></i>0–19% · ${esc(t('stk_red'))}</span></div>`;
+    panel.innerHTML=`${parent?`<div class="stock-parent-name">${esc(parent.name)}</div>`:''}<h3>${esc(product.name)}</h3><p>${esc(t(capacity?'stk_remaining_grams':'stk_remaining'))}</p>
+      <div class="stock-bottle-scene" role="img" aria-label="${esc(known?product.name+': '+label+' · '+t('stk_'+band[0]):t('stk_unset'))}" style="--stock-level:${level}%;--stock-color:${color}"><div class="stock-bottle-cap"></div><div class="stock-bottle-neck"></div><div class="stock-bottle-body"><div class="stock-liquid"></div></div><span class="stock-tick top">${esc(stockLabel(stockAmount(100,capacity),capacity))}</span><span class="stock-tick mid">${esc(stockLabel(stockAmount(50,capacity),capacity))}</span><span class="stock-tick bottom">${esc(stockLabel(stockAmount(0,capacity),capacity))}</span></div>
+      <div class="stock-big-value" style="--stock-color:${color}">${esc(label)}</div><div class="stock-status">${known?esc(t('stk_'+band[0])):''}</div><button type="button" class="btn-add-staff stock-set" data-stock-edit="${esc(product.id)}">${esc(t('stk_set'))}</button>${!product.parentId?`<div style="margin-top:16px"><button type="button" class="stock-add-child" data-stock-parent="${esc(product.id)}">${esc(t('stk_add_sub'))}</button></div>`:''}${actions}<p class="stock-updated">${updated?esc(t('stk_updated')+' '+updated):esc(t('stk_just_saved'))}</p>
+      <div class="stock-legend">${stockLegend(capacity)}</div>`;
   }
   function openStockDialog(mode,id=null){
     if(!canAccessStock()||stockLoadState!=='ready')return;
@@ -3392,7 +3434,11 @@
     if(mode==='child'&&(!product||product.parentId))return;
     stockDialogMode=mode;stockDialogTarget=id;
     const form=document.getElementById('stock-form');form.reset();
-    const level=mode==='level'&&validStockLevel(product.level)?Number(product.level):100;
+    const capacity=mode==='level'?stockCapacity(product.capacityGrams):0;
+    const level=mode==='level'&&validStockLevel(product.level,capacity)?Number(product.level):capacity||100;
+    const capacityGroup=document.getElementById('stock-capacity-group');
+    capacityGroup.hidden=mode!=='product'&&mode!=='child';
+    document.getElementById('stock-capacity').setCustomValidity('');
     const nameInput=document.getElementById('stock-name'),levelInput=document.getElementById('stock-level-input');
     nameInput.required=mode!=='level'&&!deleting;
     document.getElementById('stock-name-group').hidden=!nameInput.required;
@@ -3406,7 +3452,7 @@
     if(deleting)context+=' — '+t(stockChildren(id).length?'stk_delete_group':'stk_delete_item');
     document.getElementById('stock-dialog-context').textContent=context;
     levelInput.value=level;
-    document.getElementById('stock-level-slider').value=level;
+    configureStockLevel(capacity);
     document.getElementById('stock-form-error').textContent='';
     const save=document.getElementById('stock-save');
     save.textContent=t(deleting?'confirm_yes':renaming?'stk_save_name':'stk_save');
@@ -3418,11 +3464,38 @@
     (deleting?document.getElementById('stock-cancel'):mode==='level'?levelInput:nameInput).focus();
   }
   function closeStockDialog(){if(!stockSaving)document.getElementById('stock-dialog').close();}
+  function stockDialogCapacity(){
+    if(stockDialogMode==='level'){
+      return stockCapacity(stockProductsCache.find(p=>p.id===stockDialogTarget)?.capacityGrams);
+    }
+    return stockCapacity(document.getElementById('stock-capacity').value);
+  }
+  function configureStockLevel(capacity){
+    const input=document.getElementById('stock-level-input');
+    input.max=capacity||100;
+    input.step=capacity?'any':'1';
+    document.getElementById('stock-level-label').textContent=t(capacity?'stk_remaining_grams':'stk_remaining');
+    document.getElementById('stock-level-unit').textContent=capacity?t('stk_gram_unit'):'%';
+    document.querySelectorAll('#stock-presets [data-level]').forEach(button=>{
+      button.textContent=stockLabel(stockAmount(Number(button.dataset.level),capacity),capacity);
+    });
+  }
   function updateStockPreview(){
     const input=document.getElementById('stock-level-input'),preview=document.getElementById('stock-preview');
-    if(!validStockLevel(input.value)){preview.textContent=t('stk_invalid');preview.style.color='#b3261e';return;}
-    const n=Number(input.value);document.getElementById('stock-level-slider').value=n;
-    preview.textContent=n+'% · '+t('stk_'+stockBand(n));preview.style.color=stockColor(n);
+    const capacity=stockDialogCapacity();
+    if(!validStockLevel(input.value,capacity)){
+      preview.textContent=t(capacity?'stk_invalid_grams':'stk_invalid');
+      preview.style.color='#b3261e';
+      return;
+    }
+    const amount=Number(input.value),level=stockPercentage(amount,capacity),band=stockBand(level,capacity);
+    document.getElementById('stock-level-slider').value=level;
+    preview.textContent=stockLabel(amount,capacity)+' · '+t('stk_'+band[0]);
+    preview.style.color=stockColor(level,band);
+  }
+  function setStockFromPercentage(percent){
+    document.getElementById('stock-level-input').value=stockAmount(Number(percent),stockDialogCapacity());
+    updateStockPreview();
   }
   async function saveStock(event){
     event.preventDefault();if(stockSaving)return;
@@ -3434,7 +3507,10 @@
     const target=stockProductsCache.find(p=>p.id===targetId);
     const renaming=mode==='rename',deleting=mode==='delete';
     if(mode!=='product'&&!target){error.textContent=t('stk_load_error');return;}
-    if(!renaming&&!deleting&&!validStockLevel(raw)){error.textContent=t('stk_invalid');return;}
+    const capacity=stockDialogCapacity();
+    if(!renaming&&!deleting&&!validStockLevel(raw,capacity)){
+      error.textContent=t(capacity?'stk_invalid_grams':'stk_invalid');return;
+    }
     if(mode==='level'&&stockChildren(targetId).length){error.textContent=t('stk_group_hint');return;}
     if(mode==='child'&&target.parentId){error.textContent=t('stk_load_error');return;}
     if(mode!=='level'&&!deleting){
@@ -3462,7 +3538,7 @@
         const data={level:Number(raw),updatedAt:serverTimestamp(),updatedBy:userId};
         if(mode==='level')await updateDoc(doc(stockProductsCol,targetId),data);
         else{
-          const created=await addDoc(stockProductsCol,{...data,name,parentId:mode==='child'?targetId:null,createdAt:serverTimestamp()});
+          const created=await addDoc(stockProductsCol,{...data,...(capacity?{capacityGrams:capacity}:{}),name,parentId:mode==='child'?targetId:null,createdAt:serverTimestamp()});
           if(currentUser?.uid===userId)selectedStockId=created.id;
         }
       }
@@ -3496,8 +3572,17 @@
   document.getElementById('stock-cancel').addEventListener('click',closeStockDialog);
   document.getElementById('stock-dialog').addEventListener('cancel',event=>{if(stockSaving)event.preventDefault();});
   document.getElementById('stock-level-input').addEventListener('input',updateStockPreview);
-  document.getElementById('stock-level-slider').addEventListener('input',event=>{document.getElementById('stock-level-input').value=event.target.value;updateStockPreview();});
-  document.getElementById('stock-presets').addEventListener('click',event=>{const button=event.target.closest('[data-level]');if(button){document.getElementById('stock-level-input').value=button.dataset.level;updateStockPreview();}});
+  document.getElementById('stock-capacity').addEventListener('input',event=>{
+    const input=event.target,capacity=stockCapacity(input.value);
+    input.setCustomValidity(input.value!==''&&!capacity?t('stk_invalid_capacity'):'');
+    configureStockLevel(capacity);
+    setStockFromPercentage(100);
+  });
+  document.getElementById('stock-level-slider').addEventListener('input',event=>setStockFromPercentage(event.target.value));
+  document.getElementById('stock-presets').addEventListener('click',event=>{
+    const button=event.target.closest('[data-level]');
+    if(button)setStockFromPercentage(button.dataset.level);
+  });
 
   // ── TRANSLATIONS ─────────────────────────────────────────────────
   const TRANSLATIONS = {
@@ -3509,6 +3594,12 @@
       stk_search:"Search products",
       stk_search_ph:"Product or sub-product name",
       stk_remaining:"Stock remaining (%)",
+      stk_remaining_grams:"Stock remaining (grams)",
+      stk_capacity:"Full weight in grams (optional)",
+      stk_capacity_hint:"Leave blank to track stock as a percentage.",
+      stk_gram_unit:"g",
+      stk_invalid_capacity:"Enter a weight greater than zero.",
+      stk_invalid_grams:"Enter a weight between zero and the full weight.",
       stk_save:"Save stock level",
       stk_save_name:"Save name",
       stk_delete_item:"Delete this item from Stock Levels?",
@@ -3539,7 +3630,7 @@
       stk_saved:"✓ Stock saved.",
       stk_saving:"Saving…",
       stk_save_error:"Could not save stock. Check your connection and account permissions, then try again. Your changes have not been confirmed.",
-      stk_create_hint:"Create a product with its current remaining percentage. You can add sub-products later.",
+      stk_create_hint:"Create a product and enter its current stock level. You can add sub-products later.",
       stk_child_hint:"Stock will be tracked separately for each sub-product, instead of for the parent.",
       nav_stock:'📦 Stock Levels', stock_title:'📦 Stock Levels', stock_placeholder:'Stock management functionality will be added here.',
       nav_book:'📅 Book Appointment', nav_calendar:'🗓 Calendar',
@@ -3639,6 +3730,12 @@
       stk_search:"Որոնել ապրանքներ",
       stk_search_ph:"Ապրանքի կամ ենթաապրանքի անվանում",
       stk_remaining:"Պաշարի մնացորդ (%)",
+      stk_remaining_grams:"Պաշարի մնացորդ (գրամ)",
+      stk_capacity:"Ամբողջական քաշը գրամով (ըստ ցանկության)",
+      stk_capacity_hint:"Տոկոսով հետևելու համար թողեք դատարկ։",
+      stk_gram_unit:"գ",
+      stk_invalid_capacity:"Մուտքագրեք զրոյից մեծ քաշ։",
+      stk_invalid_grams:"Մուտքագրեք քաշը՝ զրոյից մինչև ամբողջական քաշը։",
       stk_save:"Պահպանել պաշարի մակարդակը",
       stk_save_name:"Պահպանել անունը",
       stk_delete_item:"Ջնջե՞լ այս ապրանքը պաշարների ցանկից։",
@@ -3669,7 +3766,7 @@
       stk_saved:"✓ Պաշարը պահպանված է։",
       stk_saving:"Պահպանվում է…",
       stk_save_error:"Պաշարը չհաջողվեց պահպանել։ Ստուգեք կապը և հասանելիությունը, ապա կրկին փորձեք։ Փոփոխությունների պահպանումը հաստատված չէ։",
-      stk_create_hint:"Ավելացրեք ապրանքը և նշեք պաշարի ընթացիկ տոկոսը։ Ենթաապրանքներ կարող եք ավելացնել հետո։",
+      stk_create_hint:"Ավելացրեք ապրանքը և նշեք պաշարի ընթացիկ մակարդակը։ Ենթաապրանքներ կարող եք ավելացնել հետո։",
       stk_child_hint:"Պաշարը կհաշվառվի յուրաքանչյուր ենթաապրանքի համար առանձին, ոչ թե հիմնական ապրանքի։",
       nav_stock:'📦 Պաշարներ', stock_title:'📦 Պաշարներ', stock_placeholder:'Պաշարների կառավարման գործառույթները կավելացվեն այստեղ։',
       nav_book:'📅 Ամրագրել այց',
@@ -3801,6 +3898,12 @@
       stk_search:"Поиск продуктов",
       stk_search_ph:"Название продукта или подпродукта",
       stk_remaining:"Остаток запаса (%)",
+      stk_remaining_grams:"Остаток запаса (граммы)",
+      stk_capacity:"Вес полной упаковки в граммах (необязательно)",
+      stk_capacity_hint:"Оставьте поле пустым для учёта в процентах.",
+      stk_gram_unit:"г",
+      stk_invalid_capacity:"Введите вес больше нуля.",
+      stk_invalid_grams:"Введите вес от нуля до веса полной упаковки.",
       stk_save:"Сохранить уровень запаса",
       stk_save_name:"Сохранить название",
       stk_delete_item:"Удалить эту позицию из списка запасов?",
@@ -3831,7 +3934,7 @@
       stk_saved:"✓ Запас сохранён.",
       stk_saving:"Сохранение…",
       stk_save_error:"Не удалось сохранить запас. Проверьте подключение и права доступа, затем повторите попытку. Изменения не подтверждены.",
-      stk_create_hint:"Добавьте продукт и укажите текущий остаток в процентах. Подпродукты можно добавить позже.",
+      stk_create_hint:"Добавьте продукт и укажите текущий остаток. Подпродукты можно добавить позже.",
       stk_child_hint:"Запас будет учитываться отдельно для каждого подпродукта, а не для основного продукта.",
       nav_stock:'📦 Остатки запасов', stock_title:'📦 Остатки запасов', stock_placeholder:'Функции управления запасами будут добавлены здесь.',
       nav_book:'📅 Записаться', nav_calendar:'🗓 Календарь',
