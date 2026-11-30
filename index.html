@@ -439,6 +439,10 @@
     .stock-badge{flex:none;display:inline-flex;align-items:center;gap:6px;border:1px solid #ddd;border-radius:20px;background:white;padding:3px 8px;font-size:12px;white-space:nowrap;color:#444;}
     .stock-dot{width:8px;height:8px;border-radius:50%;background:var(--stock-color);}.stock-group-label{font-size:11px;color:#777;white-space:nowrap;}
     .stock-empty{padding:24px 4px;font-size:13px;line-height:1.7;color:#777;}.stock-detail{text-align:center;}.stock-detail h3{font:23px/1.4 Georgia,serif;overflow-wrap:anywhere;color:var(--teal-dark);margin:8px 0;}.stock-parent-name{font-size:12px;color:#888;}.stock-detail .stock-amounts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 8px;}
+    .stock-bottle-size{display:inline-block;margin-top:10px;padding:6px 12px;border-radius:10px;background:var(--teal-light);color:var(--text);font-size:14px;}
+    .stock-bottle-size strong{font-size:17px;}
+    #stock-direct-label[hidden]{display:none;}
+    #stock-direct-label{margin-top:12px;text-transform:none;letter-spacing:normal;}
     .stock-amounts div{padding:9px 6px;background:var(--grey);border:1px solid var(--border);border-radius:10px;}
     .stock-amounts dt{font-size:13px;font-weight:600;color:#555;}
     .stock-amounts dd{margin:3px 0 0;font-size:clamp(18px,5vw,28px);font-weight:700;line-height:1.2;overflow-wrap:anywhere;}
@@ -542,7 +546,8 @@
     <div id="stock-name-group" class="form-group"><label for="stock-name" data-i18n="stk_name">Product name</label><input id="stock-name" type="text" maxlength="100" autocomplete="off"></div>
     <div id="stock-capacity-group" class="form-group" hidden><label for="stock-capacity" data-i18n="stk_capacity">Full weight in grams (optional)</label><input id="stock-capacity" type="number" min="0" step="any" aria-describedby="stock-capacity-hint"><p id="stock-capacity-hint" data-i18n="stk_capacity_hint">Leave blank to track stock as a percentage.</p></div>
     <div id="stock-quantity-group" class="form-group"><label for="stock-quantity" data-i18n="stk_quantity">Quantity in stock</label><input id="stock-quantity" type="number" min="0" max="9007199254740991" step="1" inputmode="numeric" aria-describedby="stock-quantity-hint"><p id="stock-quantity-hint" data-i18n="stk_quantity_hint">Count all units left, including the open one.</p></div>
-    <div id="stock-level-group" class="form-group"><label for="stock-level-input" id="stock-level-label">Stock remaining (%)</label><div class="stock-input-row"><input id="stock-level-input" type="number" min="0" max="100" step="1" value="100" required><span id="stock-level-unit">%</span></div><input id="stock-level-slider" type="range" min="0" max="100" step="1" value="100" aria-label="Stock remaining percentage"><div id="stock-preview" class="stock-preview"></div><div class="stock-presets" id="stock-presets"><button type="button" data-level="0">0%</button><button type="button" data-level="25">25%</button><button type="button" data-level="50">50%</button><button type="button" data-level="75">75%</button><button type="button" data-level="100">100%</button></div></div>
+    <label id="stock-direct-label" hidden><input type="checkbox" id="stock-direct"> <span data-i18n="stk_set_direct">Set remaining amount directly</span></label>
+    <div id="stock-level-group" class="form-group"><label for="stock-level-input" id="stock-level-label">Stock remaining (%)</label><div class="stock-input-row"><input id="stock-level-input" type="number" min="0" max="100" step="1" value="100" required><span id="stock-level-unit">%</span></div><div id="stock-level-controls"><input id="stock-level-slider" type="range" min="0" max="100" step="1" value="100" aria-label="Stock remaining percentage"><div class="stock-presets" id="stock-presets"><button type="button" data-level="0">0%</button><button type="button" data-level="25">25%</button><button type="button" data-level="50">50%</button><button type="button" data-level="75">75%</button><button type="button" data-level="100">100%</button></div></div><div id="stock-preview" class="stock-preview" aria-live="polite"></div></div>
     <p id="stock-form-error" class="stock-error" role="alert"></p><div class="stock-dialog-actions"><button type="button" class="close-btn" id="stock-cancel" data-i18n="confirm_cancel">Cancel</button><button type="submit" class="btn-add-staff" id="stock-save" data-i18n="stk_save">Save stock level</button></div>
   </form>
 </dialog>
@@ -3489,6 +3494,7 @@
     const date=product.updatedAt?.toDate?.();
     const updated=date?new Intl.DateTimeFormat({en:'en-GB',hy:'hy-AM',ru:'ru-RU'}[currentLang]||'en-GB',{dateStyle:'medium',timeStyle:'short'}).format(date):'';
     panel.innerHTML=`${parent?`<div class="stock-parent-name">${esc(parent.name)}</div>`:''}<h3>${esc(product.name)}</h3><p><strong>${esc(t('stk_quantity'))}:</strong> ${esc(stockQuantityLabel(product.quantity))}</p>
+      ${capacity?`<div class="stock-bottle-size">${esc(t('stk_bottle_size'))} <strong>${esc(stockLabel(capacity,capacity))}</strong></div>`:''}
       <div class="stock-bottle-scene" role="img" aria-label="${esc(known?product.name+': '+label+' · '+t('stk_'+band[0]):t('stk_unset'))}" style="--stock-level:${level}%;--stock-color:${color}"><div class="stock-bottle-cap"></div><div class="stock-bottle-neck"></div><div class="stock-bottle-body"><div class="stock-liquid"></div></div><span class="stock-tick top">${esc(stockLabel(stockAmount(100,capacity),capacity))}</span><span class="stock-tick mid">${esc(stockLabel(stockAmount(50,capacity),capacity))}</span><span class="stock-tick bottom">${esc(stockLabel(stockAmount(0,capacity),capacity))}</span></div>
       <dl class="stock-amounts">
         <div><dt>${esc(t('stk_used'))}</dt><dd>${esc(used)}</dd></div>
@@ -3524,7 +3530,9 @@
     if(mode==='child')context+=' · '+t('stk_child_hint');
     if(deleting)context+=' — '+t(stockChildren(id).length?'stk_delete_group':'stk_delete_item');
     document.getElementById('stock-dialog-context').textContent=context;
-    levelInput.value=level;
+    document.getElementById('stock-direct-label').hidden=mode!=='level'||!canManageStock();
+    document.getElementById('stock-direct').checked=false;
+    levelInput.value=mode==='level'?'':level;
     configureStockLevel(capacity);
     document.getElementById('stock-form-error').textContent='';
     const save=document.getElementById('stock-save');
@@ -3543,11 +3551,22 @@
     }
     return stockCapacity(document.getElementById('stock-capacity').value);
   }
+  function recordsStockUsage(){
+    return stockDialogMode==='level'&&(!canManageStock()||!document.getElementById('stock-direct').checked);
+  }
+  function remainingAfterUsage(balance,used,capacity){
+    if(!validStockLevel(balance,capacity)||!validStockLevel(used,capacity)||Number(used)>Number(balance))return null;
+    return Number((Number(balance)-Number(used)).toPrecision(15));
+  }
   function configureStockLevel(capacity){
     const input=document.getElementById('stock-level-input');
     input.max=capacity||100;
     input.step=capacity?'any':'1';
-    document.getElementById('stock-level-label').textContent=t(capacity?'stk_remaining_grams':'stk_remaining');
+    const usage=recordsStockUsage();
+    document.getElementById('stock-level-controls').hidden=usage;
+    document.getElementById('stock-level-label').textContent=t(usage
+      ?(capacity?'stk_usage_grams':'stk_usage_percent')
+      :(capacity?'stk_remaining_grams':'stk_remaining'));
     document.getElementById('stock-level-unit').textContent=capacity?t('stk_gram_unit'):'%';
     document.querySelectorAll('#stock-presets [data-level]').forEach(button=>{
       button.textContent=stockLabel(stockAmount(Number(button.dataset.level),capacity),capacity);
@@ -3556,6 +3575,17 @@
   function updateStockPreview(){
     const input=document.getElementById('stock-level-input'),preview=document.getElementById('stock-preview');
     const capacity=stockDialogCapacity();
+    if(recordsStockUsage()){
+      const product=stockProductsCache.find(p=>p.id===stockDialogTarget);
+      const balance=product?.level;
+      const after=remainingAfterUsage(balance,input.value,capacity);
+      preview.style.color=after===null&&input.value!==''?'#b3261e':'';
+      if(!validStockLevel(balance,capacity))preview.textContent=t('stk_usage_unknown');
+      else if(input.value==='')preview.textContent=t('stk_left')+': '+stockLabel(Number(balance),capacity);
+      else if(after===null)preview.textContent=t('stk_usage_invalid');
+      else preview.textContent=t('stk_left_after')+': '+stockLabel(after,capacity);
+      return;
+    }
     if(!validStockLevel(input.value,capacity)){
       preview.textContent=t(capacity?'stk_invalid_grams':'stk_invalid');
       preview.style.color='#b3261e';
@@ -3570,19 +3600,25 @@
     document.getElementById('stock-level-input').value=stockAmount(Number(percent),stockDialogCapacity());
     updateStockPreview();
   }
-  async function saveGeneralStockLevel(productId,level,userId){
+  async function saveStockUsage(productId,amount,userId,manages,quantity){
     const productRef=doc(stockProductsCol,productId);
-    const auditRef=doc(collection(db,'stockLevelHistory'));
+    const auditRef=manages?null:doc(collection(db,'stockLevelHistory'));
     await runTransaction(db,async transaction=>{
       const snapshot=await transaction.get(productRef);
       if(!snapshot.exists())throw new Error('Stock item no longer exists');
       const product=snapshot.data();
       const capacity=stockCapacity(product.capacityGrams);
-      if(!validStockLevel(level,capacity))throw new Error('Invalid stock level');
-      const before=product.level??null;
+      const before=product.level;
+      const level=remainingAfterUsage(before,amount,capacity);
+      if(level===null)throw new Error('stock-usage-exceeds-balance');
+      const updates={level,updatedAt:serverTimestamp(),updatedBy:userId};
+      if(manages){
+        transaction.update(productRef,{...updates,quantity});
+        return;
+      }
       if(before===level)return;
       const parent=product.parentId?await transaction.get(doc(stockProductsCol,product.parentId)):null;
-      transaction.update(productRef,{level,updatedAt:serverTimestamp(),updatedBy:userId,lastAuditId:auditRef.id});
+      transaction.update(productRef,{...updates,lastAuditId:auditRef.id});
       transaction.set(auditRef,{
         productId, productName:product.name, parentName:parent?.data()?.name??null,
         before, after:level, capacityGrams:product.capacityGrams??null,
@@ -3646,6 +3682,10 @@
     if(manages&&!renaming&&!deleting&&quantity!==null&&(!Number.isSafeInteger(quantity)||quantity<0)){
       error.textContent=t('stk_invalid_quantity');return;
     }
+    const usage=recordsStockUsage();
+    if(usage&&remainingAfterUsage(target.level,raw,capacity)===null){
+      error.textContent=t(validStockLevel(target.level,capacity)?'stk_usage_invalid':'stk_usage_unknown');return;
+    }
     if(!renaming&&!deleting&&!validStockLevel(raw,capacity)){
       error.textContent=t(capacity?'stk_invalid_grams':'stk_invalid');return;
     }
@@ -3674,7 +3714,7 @@
         await updateDoc(doc(stockProductsCol,targetId),{name});
       }else{
         const data={level:Number(raw),quantity,updatedAt:serverTimestamp(),updatedBy:userId};
-        if(!manages)await saveGeneralStockLevel(targetId,Number(raw),userId);
+        if(usage)await saveStockUsage(targetId,Number(raw),userId,manages,quantity);
         else if(mode==='level')await updateDoc(doc(stockProductsCol,targetId),data);
         else{
           const created=await addDoc(stockProductsCol,{...data,...(capacity?{capacityGrams:capacity}:{}),name,parentId:mode==='child'?targetId:null,createdAt:serverTimestamp()});
@@ -3688,7 +3728,7 @@
       }
     }catch(err){
       console.error('Stock change failed:',err);
-      if(currentUser?.uid===userId)error.textContent=t(deleting?'stk_delete_error':'stk_save_error');
+      if(currentUser?.uid===userId)error.textContent=t(err.message==='stock-usage-exceeds-balance'?'stk_usage_invalid':deleting?'stk_delete_error':'stk_save_error');
     }finally{
       stockSaving=false;
       document.querySelectorAll('#stock-form input,#stock-form button').forEach(el=>el.disabled=false);
@@ -3728,6 +3768,13 @@
   document.getElementById('stock-dialog-close').addEventListener('click',closeStockDialog);
   document.getElementById('stock-cancel').addEventListener('click',closeStockDialog);
   document.getElementById('stock-dialog').addEventListener('cancel',event=>{if(stockSaving)event.preventDefault();});
+  document.getElementById('stock-direct').addEventListener('change',event=>{
+    const product=stockProductsCache.find(p=>p.id===stockDialogTarget);
+    const capacity=stockDialogCapacity();
+    document.getElementById('stock-level-input').value=event.target.checked?(product?.level??(capacity||100)):'';
+    configureStockLevel(capacity);
+    updateStockPreview();
+  });
   document.getElementById('stock-level-input').addEventListener('input',updateStockPreview);
   document.getElementById('stock-capacity').addEventListener('input',event=>{
     const input=event.target,capacity=stockCapacity(input.value);
@@ -3758,6 +3805,13 @@
       stk_invalid_quantity:"Enter a whole quantity of zero or more.",
       stk_remaining_grams:"Stock remaining (grams)",
       stk_used:"Used",
+      stk_bottle_size:"Full bottle size",
+      stk_usage_grams:"Stock used this time (grams)",
+      stk_usage_percent:"Stock used this time (%)",
+      stk_left_after:"Left after use",
+      stk_usage_invalid:"Enter a valid amount no greater than the stock left.",
+      stk_usage_unknown:"Set the current remaining amount before recording usage.",
+      stk_set_direct:"Set remaining amount directly",
       stk_history:"Stock History",
       stk_history_date:"Date (Armenia)",
       stk_history_empty:"No stock changes on this date.",
@@ -3905,6 +3959,13 @@
       stk_invalid_quantity:"Մուտքագրեք զրո կամ դրական ամբողջ թիվ։",
       stk_remaining_grams:"Պաշարի մնացորդ (գրամ)",
       stk_used:"Օգտագործված",
+      stk_bottle_size:"Շշի ամբողջ տարողությունը",
+      stk_usage_grams:"Այս անգամ օգտագործված պաշար (գրամ)",
+      stk_usage_percent:"Այս անգամ օգտագործված պաշար (%)",
+      stk_left_after:"Օգտագործումից հետո մնացորդ",
+      stk_usage_invalid:"Մուտքագրեք մնացորդը չգերազանցող ճիշտ քանակ։",
+      stk_usage_unknown:"Օգտագործումը գրանցելուց առաջ նշեք մնացորդը։",
+      stk_set_direct:"Ուղղակի նշել մնացորդը",
       stk_history:"Պաշարների պատմություն",
       stk_history_date:"Ամսաթիվ (Հայաստան)",
       stk_history_empty:"Այս օրը փոփոխություններ չկան։",
@@ -4084,6 +4145,13 @@
       stk_invalid_quantity:"Введите целое число от нуля.",
       stk_remaining_grams:"Остаток запаса (граммы)",
       stk_used:"Использовано",
+      stk_bottle_size:"Полный объём флакона",
+      stk_usage_grams:"Использовано за этот раз (граммы)",
+      stk_usage_percent:"Использовано за этот раз (%)",
+      stk_left_after:"Останется после расхода",
+      stk_usage_invalid:"Введите допустимое количество, не превышающее остаток.",
+      stk_usage_unknown:"Укажите текущий остаток перед записью расхода.",
+      stk_set_direct:"Указать остаток напрямую",
       stk_history:"История запасов",
       stk_history_date:"Дата (Армения)",
       stk_history_empty:"В этот день изменений не было.",
