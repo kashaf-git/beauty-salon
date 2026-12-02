@@ -545,7 +545,7 @@
   <form id="stock-form"><div class="stock-dialog-head"><h3 id="stock-dialog-title"></h3><button type="button" id="stock-dialog-close" aria-label="Close">✕</button></div><p id="stock-dialog-context"></p>
     <div id="stock-name-group" class="form-group"><label for="stock-name" data-i18n="stk_name">Product name</label><input id="stock-name" type="text" maxlength="100" autocomplete="off"></div>
     <div id="stock-capacity-group" class="form-group" hidden><label for="stock-capacity" data-i18n="stk_capacity">Full weight in grams (optional)</label><input id="stock-capacity" type="number" min="0" step="any" aria-describedby="stock-capacity-hint"><p id="stock-capacity-hint" data-i18n="stk_capacity_hint">Leave blank to track stock as a percentage.</p></div>
-    <div id="stock-quantity-group" class="form-group"><label for="stock-quantity" data-i18n="stk_quantity">Quantity in stock</label><input id="stock-quantity" type="number" min="0" max="9007199254740991" step="1" inputmode="numeric" aria-describedby="stock-quantity-hint"><p id="stock-quantity-hint" data-i18n="stk_quantity_hint">Count all units left, including the open one.</p></div>
+    <div id="stock-quantity-group" class="form-group"><label for="stock-quantity" data-i18n="stk_quantity">Quantity in stock</label><input id="stock-quantity" type="number" min="0" max="9007199254740991" step="1" inputmode="numeric" aria-describedby="stock-quantity-hint"><p id="stock-quantity-hint" data-i18n="stk_quantity_hint">Count all units left, including open bottles.</p></div>
     <label id="stock-direct-label" hidden><input type="checkbox" id="stock-direct"> <span data-i18n="stk_set_direct">Set remaining amount directly</span></label>
     <div id="stock-level-group" class="form-group"><label for="stock-level-input" id="stock-level-label">Stock remaining (%)</label><div class="stock-input-row"><input id="stock-level-input" type="number" min="0" max="100" step="1" value="100" required><span id="stock-level-unit">%</span></div><div id="stock-level-controls"><input id="stock-level-slider" type="range" min="0" max="100" step="1" value="100" aria-label="Stock remaining percentage"><div class="stock-presets" id="stock-presets"><button type="button" data-level="0">0%</button><button type="button" data-level="25">25%</button><button type="button" data-level="50">50%</button><button type="button" data-level="75">75%</button><button type="button" data-level="100">100%</button></div></div><div id="stock-preview" class="stock-preview" aria-live="polite"></div></div>
     <p id="stock-form-error" class="stock-error" role="alert"></p><div class="stock-dialog-actions"><button type="button" class="close-btn" id="stock-cancel" data-i18n="confirm_cancel">Cancel</button><button type="submit" class="btn-add-staff" id="stock-save" data-i18n="stk_save">Save stock level</button></div>
@@ -1037,6 +1037,7 @@
   const optCol    = collection(db,'subSubServices');
   const stockProductsCol = collection(db,'stockProducts');
   let stockProductsCache=[], selectedStockId=null, stockLoadState='loading';
+  let selectedBottleId=null, stockDialogBottleId=null, stockDialogSealed=false;
   let stockDialogMode='product', stockDialogTarget=null, stockSaving=false;
   let unsubscribeStock=null, unsubscribeStockAccess=null, stockRole=null;
   let stockHistoryRequest=0;
@@ -3438,15 +3439,32 @@
     return t('stk_quantity_count').replace('{n}',new Intl.NumberFormat(currentLang).format(quantity));
   }
   function stockItemContent(product){
-    const quantity=product.quantity;
+    const quantity=stockBottleState(product).quantity;
     const label=stockQuantityLabel(quantity);
     const count=Number.isSafeInteger(quantity)&&quantity>=0?new Intl.NumberFormat(currentLang).format(quantity):'–';
     return `<span class="stock-quantity-badge" title="${esc(label)}" aria-label="${esc(label)}">${esc(count)}</span><span class="stock-item-name">${esc(product.name)}</span>${stockBadge(product)}`;
   }
+  function stockBottleState(product){
+    if(product.openBottles){
+      return {open:product.openBottles,quantity:product.quantity,finished:product.finishedBottles,next:product.nextBottleNumber};
+    }
+    const quantity=product.quantity??(product.level!=null?1:0);
+    const open=quantity>0&&product.level!=null?{'1':product.level}:{};
+    return {open,quantity,finished:0,next:Object.keys(open).length+1};
+  }
+  function isSealedBottle(bottles,id){
+    const number=Number(id);
+    return Number.isSafeInteger(number)&&number>=bottles.next&&number-bottles.next<bottles.quantity-Object.keys(bottles.open).length;
+  }
+  function stockBottleName(id){
+    return t('stk_bottle')+' '+id;
+  }
   function stockBadge(product){
-    const capacity=stockCapacity(product.capacityGrams);
-    if(!validStockLevel(product.level,capacity))return `<span class="stock-badge">${esc(t('stk_unset'))}</span>`;
-    const amount=Number(product.level),level=stockPercentage(amount,capacity);
+    const {open}=stockBottleState(product),ids=Object.keys(open);
+    if(ids.length!==1)return `<span class="stock-badge">${esc(t('stk_open_count').replace('{n}',ids.length))}</span>`;
+    const balance=open[ids[0]],capacity=stockCapacity(product.capacityGrams);
+    if(!validStockLevel(balance,capacity))return `<span class="stock-badge">${esc(t('stk_unset'))}</span>`;
+    const amount=Number(balance),level=stockPercentage(amount,capacity);
     return `<span class="stock-badge" style="--stock-color:${stockColor(level,stockBand(level,capacity))}"><i class="stock-dot" aria-hidden="true"></i>${esc(stockLabel(amount,capacity))}</span>`;
   }
   function stockLegend(capacity){
@@ -3487,47 +3505,73 @@
       panel.innerHTML=`<h3>${esc(product.name)}</h3><p>${esc(t('stk_group_hint'))}</p><div class="stock-child-list">${children.map(c=>`<button type="button" class="stock-item-btn stock-item-with-quantity" data-stock-id="${esc(c.id)}">${stockItemContent(c)}</button>`).join('')}</div>${canManageStock()?`<button type="button" class="btn-add-staff" style="margin-top:25px" data-stock-parent="${esc(product.id)}">${esc(t('stk_add_sub'))}</button>`:''}${actions}`;
       return;
     }
-    const capacity=stockCapacity(product.capacityGrams),known=validStockLevel(product.level,capacity);
-    const amount=known?Number(product.level):0,level=stockPercentage(amount,capacity),band=stockBand(level,capacity);
+    const bottles=stockBottleState(product),ids=Object.keys(bottles.open);
+    const sealedCount=bottles.quantity-ids.length;
+    const selectable=ids.concat(Array.from({length:sealedCount},(_,index)=>String(bottles.next+index)));
+    if(!selectable.includes(selectedBottleId))selectedBottleId=selectable[0]??null;
+    const capacity=stockCapacity(product.capacityGrams);
+    const balance=bottles.open[selectedBottleId]??(selectedBottleId?(capacity||100):null);
+    const known=validStockLevel(balance,capacity);
+    const amount=known?Number(balance):0,level=stockPercentage(amount,capacity),band=stockBand(level,capacity);
     const color=known?stockColor(level,band):'#a6b9b5',label=known?stockLabel(amount,capacity):t('stk_unset');
     const used=known?stockLabel((capacity||100)-amount,capacity):t('stk_unset');
     const date=product.updatedAt?.toDate?.();
     const updated=date?new Intl.DateTimeFormat({en:'en-GB',hy:'hy-AM',ru:'ru-RU'}[currentLang]||'en-GB',{dateStyle:'medium',timeStyle:'short'}).format(date):'';
-    panel.innerHTML=`${parent?`<div class="stock-parent-name">${esc(parent.name)}</div>`:''}<h3>${esc(product.name)}</h3><p><strong>${esc(t('stk_quantity'))}:</strong> ${esc(stockQuantityLabel(product.quantity))}</p>
+    panel.innerHTML=`${parent?`<div class="stock-parent-name">${esc(parent.name)}</div>`:''}<h3>${esc(product.name)}</h3>
+      <dl class="stock-amounts"><div><dt>${esc(t('stk_quantity'))}</dt><dd>${bottles.quantity}</dd></div><div><dt>${esc(t('stk_finished_count'))}</dt><dd>${bottles.finished}</dd></div></dl>
+      <p>${esc(t('stk_open_count').replace('{n}',ids.length))} · ${esc(t('stk_sealed_count').replace('{n}',bottles.quantity-ids.length))}</p>
+      ${selectable.length?`<label for="stock-bottle-select">${esc(t('stk_open_bottle_label'))}</label><select id="stock-bottle-select">${selectable.map(id=>{
+        const sealed=isSealedBottle(bottles,id);
+        const details=stockBottleName(id)+' · '+stockLabel(sealed?(capacity||100):bottles.open[id],capacity);
+        return `<option value="${esc(id)}" ${id===selectedBottleId?'selected':''}>${esc(details+(sealed?' · '+t('stk_sealed'):''))}</option>`;
+      }).join('')}</select>`:''}
+      <div class="stock-item-actions">
+        ${canManageStock()?`<button type="button" class="sc-edit-btn" data-stock-bottle-action="quantity">${esc(t('stk_quantity'))}</button>`:''}
+      </div>
       ${capacity?`<div class="stock-bottle-size">${esc(t('stk_bottle_size'))} <strong>${esc(stockLabel(capacity,capacity))}</strong></div>`:''}
-      <div class="stock-bottle-scene" role="img" aria-label="${esc(known?product.name+': '+label+' · '+t('stk_'+band[0]):t('stk_unset'))}" style="--stock-level:${level}%;--stock-color:${color}"><div class="stock-bottle-cap"></div><div class="stock-bottle-neck"></div><div class="stock-bottle-body"><div class="stock-liquid"></div></div><span class="stock-tick top">${esc(stockLabel(stockAmount(100,capacity),capacity))}</span><span class="stock-tick mid">${esc(stockLabel(stockAmount(50,capacity),capacity))}</span><span class="stock-tick bottom">${esc(stockLabel(stockAmount(0,capacity),capacity))}</span></div>
+      ${selectedBottleId?`<div class="stock-bottle-scene" role="img" aria-label="${esc(known?product.name+': '+label+' · '+t('stk_'+band[0]):t('stk_unset'))}" style="--stock-level:${level}%;--stock-color:${color}"><div class="stock-bottle-cap"></div><div class="stock-bottle-neck"></div><div class="stock-bottle-body"><div class="stock-liquid"></div></div><span class="stock-tick top">${esc(stockLabel(stockAmount(100,capacity),capacity))}</span><span class="stock-tick mid">${esc(stockLabel(stockAmount(50,capacity),capacity))}</span><span class="stock-tick bottom">${esc(stockLabel(stockAmount(0,capacity),capacity))}</span></div>
       <dl class="stock-amounts">
         <div><dt>${esc(t('stk_used'))}</dt><dd>${esc(used)}</dd></div>
         <div class="stock-amount-left"><dt>${esc(t('stk_left'))}</dt><dd>${esc(label)}</dd></div>
-      </dl><div class="stock-status">${known?esc(t('stk_'+band[0])):''}</div><button type="button" class="btn-add-staff stock-set" data-stock-edit="${esc(product.id)}">${esc(t('stk_set'))}</button>${canManageStock()&&!product.parentId?`<div style="margin-top:16px"><button type="button" class="stock-add-child" data-stock-parent="${esc(product.id)}">${esc(t('stk_add_sub'))}</button></div>`:''}${actions}<p class="stock-updated">${updated?esc(t('stk_updated')+' '+updated):esc(t('stk_just_saved'))}</p>
+      </dl><div class="stock-status">${known?esc(t('stk_'+band[0])):''}</div><button type="button" class="btn-add-staff stock-set" data-stock-edit="${esc(product.id)}">${esc(t('stk_set'))}</button>${amount===0&&known?` <button type="button" class="sc-edit-btn" data-stock-bottle-action="finish">${esc(t('stk_finish_bottle'))}</button>`:''}`:''
+      }${canManageStock()&&!product.parentId?`<div style="margin-top:16px"><button type="button" class="stock-add-child" data-stock-parent="${esc(product.id)}">${esc(t('stk_add_sub'))}</button></div>`:''}${actions}<p class="stock-updated">${updated?esc(t('stk_updated')+' '+updated):esc(t('stk_just_saved'))}</p>
       <div class="stock-legend">${stockLegend(capacity)}</div>`;
   }
   function openStockDialog(mode,id=null){
-    if(!canAccessStock()||stockLoadState!=='ready'||(mode!=='level'&&!canManageStock()))return;
+    if(!canAccessStock()||stockLoadState!=='ready'||(!['level','open','finish'].includes(mode)&&!canManageStock()))return;
     const product=stockProductsCache.find(p=>p.id===id);
     const renaming=mode==='rename',deleting=mode==='delete';
     if((renaming||deleting)&&!product)return;
-    if(mode==='level'&&(!product||stockChildren(id).length))return;
     if(mode==='child'&&(!product||product.parentId))return;
+    const bottleAction=['level','open','finish','quantity'].includes(mode);
+    if(bottleAction&&(!product||stockChildren(id).length))return;
+    const bottles=product?stockBottleState(product):null;
+    stockDialogSealed=mode==='level'&&isSealedBottle(bottles,selectedBottleId);
+    if((mode==='level'||mode==='finish')&&!stockDialogSealed&&!Object.hasOwn(bottles.open,selectedBottleId))return;
+    stockDialogBottleId=mode==='open'?String(bottles.next):selectedBottleId;
     stockDialogMode=mode;stockDialogTarget=id;
     const form=document.getElementById('stock-form');form.reset();
     const capacity=mode==='level'?stockCapacity(product.capacityGrams):0;
-    const level=mode==='level'&&validStockLevel(product.level,capacity)?Number(product.level):capacity||100;
+    const level=capacity||100;
     const capacityGroup=document.getElementById('stock-capacity-group');
     capacityGroup.hidden=mode!=='product'&&mode!=='child';
     document.getElementById('stock-capacity').setCustomValidity('');
     const nameInput=document.getElementById('stock-name'),levelInput=document.getElementById('stock-level-input');
-    nameInput.required=mode!=='level'&&!deleting;
+    nameInput.required=!bottleAction&&!deleting;
     document.getElementById('stock-name-group').hidden=!nameInput.required;
-    levelInput.required=!renaming&&!deleting;
+    levelInput.required=mode==='level'||mode==='product'||mode==='child';
     document.getElementById('stock-level-group').hidden=!levelInput.required;
-    document.getElementById('stock-quantity-group').hidden=!levelInput.required||!canManageStock();
-    document.getElementById('stock-quantity').value=mode==='level'?(product.quantity??''):'';
+    const countInput=document.getElementById('stock-quantity');
+    document.getElementById('stock-quantity-group').hidden=!['quantity','product','child'].includes(mode);
+    countInput.required=mode==='quantity';
+    countInput.value=mode==='quantity'?bottles.quantity:'';
     if(renaming)nameInput.value=product.name;
-    const title={level:'stk_set',child:'stk_add_sub',product:'stk_add',rename:'modal_edit',delete:'modal_delete'};
+    const title={level:'stk_set',child:'stk_add_sub',product:'stk_add',rename:'modal_edit',delete:'modal_delete',open:'stk_open_bottle',finish:'stk_finish_bottle',quantity:'stk_quantity'};
     document.getElementById('stock-dialog-title').textContent=t(title[mode]);
     let context=product?.name??t('stk_create_hint');
     if(mode==='child')context+=' · '+t('stk_child_hint');
+    if(['open','finish','level'].includes(mode))context+=' · '+stockBottleName(stockDialogBottleId);
+    if(mode==='finish')context+=' — '+t('stk_finish_hint');
     if(deleting)context+=' — '+t(stockChildren(id).length?'stk_delete_group':'stk_delete_item');
     document.getElementById('stock-dialog-context').textContent=context;
     document.getElementById('stock-direct-label').hidden=mode!=='level'||!canManageStock();
@@ -3542,7 +3586,7 @@
     save.disabled=false;
     if(levelInput.required)updateStockPreview();
     document.getElementById('stock-dialog').showModal();
-    (deleting?document.getElementById('stock-cancel'):mode==='level'?levelInput:nameInput).focus();
+    (levelInput.required&&mode==='level'?levelInput:nameInput.required?nameInput:countInput.required?countInput:document.getElementById('stock-cancel')).focus();
   }
   function closeStockDialog(){if(!stockSaving)document.getElementById('stock-dialog').close();}
   function stockDialogCapacity(){
@@ -3577,7 +3621,7 @@
     const capacity=stockDialogCapacity();
     if(recordsStockUsage()){
       const product=stockProductsCache.find(p=>p.id===stockDialogTarget);
-      const balance=product?.level;
+      const balance=stockDialogSealed?(capacity||100):product?stockBottleState(product).open[stockDialogBottleId]:null;
       const after=remainingAfterUsage(balance,input.value,capacity);
       preview.style.color=after===null&&input.value!==''?'#b3261e':'';
       if(!validStockLevel(balance,capacity))preview.textContent=t('stk_usage_unknown');
@@ -3600,30 +3644,55 @@
     document.getElementById('stock-level-input').value=stockAmount(Number(percent),stockDialogCapacity());
     updateStockPreview();
   }
-  async function saveStockUsage(productId,amount,userId,manages,quantity){
+  async function saveBottleChange(productId,bottleId,action,amount,userId,manages){
     const productRef=doc(stockProductsCol,productId);
-    const auditRef=manages?null:doc(collection(db,'stockLevelHistory'));
+    const auditRef=action==='quantity'?null:doc(collection(db,'stockLevelHistory'));
     await runTransaction(db,async transaction=>{
       const snapshot=await transaction.get(productRef);
       if(!snapshot.exists())throw new Error('Stock item no longer exists');
-      const product=snapshot.data();
-      const capacity=stockCapacity(product.capacityGrams);
-      const before=product.level;
-      const level=remainingAfterUsage(before,amount,capacity);
-      if(level===null)throw new Error('stock-usage-exceeds-balance');
-      const updates={level,updatedAt:serverTimestamp(),updatedBy:userId};
-      if(manages){
-        transaction.update(productRef,{...updates,quantity});
-        return;
+      const product=snapshot.data(), bottles=stockBottleState(product);
+      const open={...bottles.open}, capacity=stockCapacity(product.capacityGrams);
+      let {quantity,finished,next}=bottles;
+      const before=open[bottleId]??null;
+      let after=null;
+      if(action==='quantity'){
+        if(!Number.isSafeInteger(amount)||amount<Object.keys(open).length)throw new Error('stk_quantity_open_min');
+        quantity=amount;
+      }else if(action==='open'){
+        if(quantity<=Object.keys(open).length||bottleId!==String(next))throw new Error('stk_bottle_changed');
+        after=capacity||100;
+        open[bottleId]=after;
+        next++;
+      }else if(action==='openUse'||action==='openCorrect'){
+        if(!isSealedBottle(bottles,bottleId)||before!==null)throw new Error('stk_bottle_changed');
+        const full=capacity||100;
+        after=action==='openUse'?remainingAfterUsage(full,amount,capacity):amount;
+        if(after===null||!validStockLevel(after,capacity))throw new Error('stk_usage_invalid');
+        if(after===full)return;
+        open[bottleId]=after;
+        next=Number(bottleId)+1;
+      }else if(action==='finish'){
+        if(before!==0)throw new Error('stk_bottle_changed');
+        delete open[bottleId];
+        quantity--;
+        finished++;
+      }else{
+        if(before===null)throw new Error('stk_bottle_changed');
+        after=action==='correct'?amount:remainingAfterUsage(before,amount,capacity);
+        if(after===null||!validStockLevel(after,capacity))throw new Error('stk_usage_invalid');
+        if(before===after)return;
+        open[bottleId]=after;
       }
-      if(before===level)return;
-      const parent=product.parentId?await transaction.get(doc(stockProductsCol,product.parentId)):null;
-      transaction.update(productRef,{...updates,lastAuditId:auditRef.id});
-      transaction.set(auditRef,{
-        productId, productName:product.name, parentName:parent?.data()?.name??null,
-        before, after:level, capacityGrams:product.capacityGrams??null,
-        changedAt:serverTimestamp(), changedBy:userId
-      });
+      const parent=auditRef&&product.parentId?await transaction.get(doc(stockProductsCol,product.parentId)):null;
+      const updates={openBottles:open,quantity,finishedBottles:finished,nextBottleNumber:next,
+        updatedAt:serverTimestamp(),updatedBy:userId};
+      if(auditRef){
+        updates.lastAuditId=auditRef.id;
+        transaction.set(auditRef,{productId,productName:product.name,parentName:parent?.data()?.name??null,
+          before,after,capacityGrams:product.capacityGrams??null,bottleId,action,actor:manages?'admin':'general',
+          changedAt:serverTimestamp(),changedBy:userId});
+      }
+      transaction.update(productRef,updates);
     });
   }
 
@@ -3651,12 +3720,14 @@
       const timeFormat=new Intl.DateTimeFormat(currentLang,{...armenia,hour:'2-digit',minute:'2-digit',second:'2-digit'});
       results.innerHTML=entries.docs.map(snapshot=>{
         const change=snapshot.data(), capacity=stockCapacity(change.capacityGrams);
-        const before=change.before===null?t('stk_unset'):stockLabel(change.before,capacity);
-        const after=stockLabel(change.after,capacity);
-        const delta=change.before===null?null:change.after-change.before;
+        const opened=change.action==='openUse'||change.action==='openCorrect';
+        const starting=opened?(capacity||100):change.before;
+        const before=starting===null?t('stk_unset'):stockLabel(starting,capacity);
+        const after=change.after===null?t('stk_finish_bottle'):stockLabel(change.after,capacity);
+        const delta=starting===null||change.after===null?null:change.after-starting;
         const difference=delta===null?'':' ('+(delta>0?'+':delta<0?'−':'')+stockLabel(Math.abs(delta),capacity)+')';
         const name=change.parentName?change.parentName+' → '+change.productName:change.productName;
-        return `<div class="stock-history-entry"><strong>${esc(name)}</strong><div>${esc(timeFormat.format(change.changedAt.toDate()))} · User Gen · ${esc(before)} → ${esc(after+difference)}</div></div>`;
+        return `<div class="stock-history-entry"><strong>${esc(name)}</strong><div>${esc(timeFormat.format(change.changedAt.toDate()))} · ${change.actor==='admin'?esc(t('sf_role_admin')):'User Gen'}${change.bottleId?` · ${esc(stockBottleName(change.bottleId))}`: ''} · ${esc(change.action==='open'?t('stk_open_bottle'):before)} → ${esc(after+difference)}</div></div>`;
       }).join('');
     }catch(error){
       if(request===stockHistoryRequest&&canManageStock())results.textContent=t('stk_history_error');
@@ -3671,7 +3742,7 @@
     if(stockLoadState!=='ready'){error.textContent=t('stk_load_error');return;}
     const mode=stockDialogMode,targetId=stockDialogTarget,userId=currentUser.uid;
     const manages=canManageStock();
-    if(!manages&&mode!=='level'){error.textContent=t('stk_access_denied');return;}
+    if(!manages&&!['level','open','finish'].includes(mode)){error.textContent=t('stk_access_denied');return;}
     const raw=document.getElementById('stock-level-input').value,name=document.getElementById('stock-name').value.trim();
     const target=stockProductsCache.find(p=>p.id===targetId);
     const renaming=mode==='rename',deleting=mode==='delete';
@@ -3682,16 +3753,14 @@
     if(manages&&!renaming&&!deleting&&quantity!==null&&(!Number.isSafeInteger(quantity)||quantity<0)){
       error.textContent=t('stk_invalid_quantity');return;
     }
+    const bottleAction=['level','open','finish','quantity'].includes(mode);
     const usage=recordsStockUsage();
-    if(usage&&remainingAfterUsage(target.level,raw,capacity)===null){
-      error.textContent=t(validStockLevel(target.level,capacity)?'stk_usage_invalid':'stk_usage_unknown');return;
-    }
-    if(!renaming&&!deleting&&!validStockLevel(raw,capacity)){
+    if((mode==='level'||!bottleAction&&!renaming&&!deleting)&&!validStockLevel(raw,capacity)){
       error.textContent=t(capacity?'stk_invalid_grams':'stk_invalid');return;
     }
-    if(mode==='level'&&stockChildren(targetId).length){error.textContent=t('stk_group_hint');return;}
+    if(bottleAction&&stockChildren(targetId).length){error.textContent=t('stk_group_hint');return;}
     if(mode==='child'&&target.parentId){error.textContent=t('stk_load_error');return;}
-    if(mode!=='level'&&!deleting){
+    if(!bottleAction&&!deleting){
       if(!name){error.textContent=t('stk_name_required');return;}
       const parentId=mode==='child'?targetId:renaming?(target.parentId||null):null;
       const normalizedName=name.toLocaleLowerCase(currentLang);
@@ -3712,14 +3781,19 @@
         if(currentUser?.uid===userId)selectedStockId=target.parentId||null;
       }else if(renaming){
         await updateDoc(doc(stockProductsCol,targetId),{name});
+      }else if(bottleAction){
+        const action=mode==='level'?(stockDialogSealed?(usage?'openUse':'openCorrect'):(usage?'use':'correct')):mode;
+        await saveBottleChange(targetId,stockDialogBottleId,action,mode==='quantity'?quantity:Number(raw),userId,manages);
+        if(mode==='open'&&currentUser?.uid===userId)selectedBottleId=stockDialogBottleId;
       }else{
-        const data={level:Number(raw),quantity,updatedAt:serverTimestamp(),updatedBy:userId};
-        if(usage)await saveStockUsage(targetId,Number(raw),userId,manages,quantity);
-        else if(mode==='level')await updateDoc(doc(stockProductsCol,targetId),data);
-        else{
-          const created=await addDoc(stockProductsCol,{...data,...(capacity?{capacityGrams:capacity}:{}),name,parentId:mode==='child'?targetId:null,createdAt:serverTimestamp()});
-          if(currentUser?.uid===userId)selectedStockId=created.id;
-        }
+        const level=Number(raw),count=quantity??1;
+        const openBottles=count>0&&level<(capacity||100)?{'1':level}:{};
+        const created=await addDoc(stockProductsCol,{
+          level,quantity:count,openBottles,finishedBottles:0,nextBottleNumber:Object.keys(openBottles).length+1,
+          updatedAt:serverTimestamp(),updatedBy:userId,...(capacity?{capacityGrams:capacity}:{}),
+          name,parentId:mode==='child'?targetId:null,createdAt:serverTimestamp()
+        });
+        if(currentUser?.uid===userId)selectedStockId=created.id;
       }
       if(currentUser?.uid===userId){
         document.getElementById('stock-dialog').close();
@@ -3728,7 +3802,7 @@
       }
     }catch(err){
       console.error('Stock change failed:',err);
-      if(currentUser?.uid===userId)error.textContent=t(err.message==='stock-usage-exceeds-balance'?'stk_usage_invalid':deleting?'stk_delete_error':'stk_save_error');
+      if(currentUser?.uid===userId)error.textContent=t(err.message.startsWith('stk_')?err.message:deleting?'stk_delete_error':'stk_save_error');
     }finally{
       stockSaving=false;
       document.querySelectorAll('#stock-form input,#stock-form button').forEach(el=>el.disabled=false);
@@ -3746,18 +3820,26 @@
       if(!stockProductsCache.some(product=>product.id===productId))return;
       const dialog=document.getElementById('stock-detail-dialog');
       selectedStockId=productId;
+      selectedBottleId=null;
       renderStockDetail();
       if(!dialog.open)dialog.showModal();
       document.getElementById('stock-detail-close').focus();
     }
     else if(add)openStockDialog('child',add.dataset.stockParent);
     else if(edit)openStockDialog('level',edit.dataset.stockEdit);
+    else if(event.target.closest('[data-stock-bottle-action]'))openStockDialog(event.target.closest('[data-stock-bottle-action]').dataset.stockBottleAction,selectedStockId);
     else if(rename)openStockDialog('rename',rename.dataset.stockRename);
     else if(remove)openStockDialog('delete',remove.dataset.stockDelete);
   }
   const stockDetailDialog=document.getElementById('stock-detail-dialog');
   document.getElementById('page-stock').addEventListener('click',handleStockAction);
   stockDetailDialog.addEventListener('click',handleStockAction);
+  stockDetailDialog.addEventListener('change',event=>{
+    if(event.target.id!=='stock-bottle-select')return;
+    selectedBottleId=event.target.value;
+    renderStockDetail();
+    document.getElementById('stock-bottle-select')?.focus();
+  });
   document.getElementById('stock-detail-close').addEventListener('click',()=>stockDetailDialog.close());
   stockDetailDialog.addEventListener('close',()=>{
     if(stockDetailDialog.open||!canAccessStock())return;
@@ -3771,7 +3853,7 @@
   document.getElementById('stock-direct').addEventListener('change',event=>{
     const product=stockProductsCache.find(p=>p.id===stockDialogTarget);
     const capacity=stockDialogCapacity();
-    document.getElementById('stock-level-input').value=event.target.checked?(product?.level??(capacity||100)):'';
+    document.getElementById('stock-level-input').value=event.target.checked?(product?stockBottleState(product).open[stockDialogBottleId]??(capacity||100):capacity||100):'';
     configureStockLevel(capacity);
     updateStockPreview();
   });
@@ -3799,12 +3881,23 @@
       stk_search_ph:"Product or sub-product name",
       stk_remaining:"Stock remaining (%)",
       stk_quantity:"Quantity in stock",
-      stk_quantity_hint:"Count all units left, including the open one.",
+      stk_quantity_hint:"Count all units left, including open bottles.",
       stk_quantity_count:"{n} in stock",
       stk_quantity_unset:"Quantity not set",
       stk_invalid_quantity:"Enter a whole quantity of zero or more.",
       stk_remaining_grams:"Stock remaining (grams)",
       stk_used:"Used",
+      stk_bottle:"Bottle",
+      stk_finished_count:"Bottles finished",
+      stk_open_count:"{n} open",
+      stk_sealed_count:"{n} sealed",
+      stk_open_bottle_label:"Select bottle",
+      stk_sealed:"Sealed",
+      stk_open_bottle:"Open bottle",
+      stk_finish_bottle:"Finish bottle",
+      stk_finish_hint:"Decrease in-stock quantity by one and increase bottles finished by one.",
+      stk_quantity_open_min:"Total stock cannot be lower than the number of open bottles.",
+      stk_bottle_changed:"This bottle changed. Close this window and check the current stock.",
       stk_bottle_size:"Full bottle size",
       stk_usage_grams:"Stock used this time (grams)",
       stk_usage_percent:"Stock used this time (%)",
@@ -3953,12 +4046,23 @@
       stk_search_ph:"Ապրանքի կամ ենթաապրանքի անվանում",
       stk_remaining:"Պաշարի մնացորդ (%)",
       stk_quantity:"Քանակը պահեստում",
-      stk_quantity_hint:"Հաշվեք մնացած բոլոր միավորները՝ ներառյալ բացվածը։",
+      stk_quantity_hint:"Հաշվեք մնացած բոլոր միավորները՝ ներառյալ բացված շշերը։",
       stk_quantity_count:"Պահեստում՝ {n}",
       stk_quantity_unset:"Քանակը նշված չէ",
       stk_invalid_quantity:"Մուտքագրեք զրո կամ դրական ամբողջ թիվ։",
       stk_remaining_grams:"Պաշարի մնացորդ (գրամ)",
       stk_used:"Օգտագործված",
+      stk_bottle:"Շիշ",
+      stk_finished_count:"Ավարտված շշեր",
+      stk_open_count:"Բացված՝ {n}",
+      stk_sealed_count:"Փակ՝ {n}",
+      stk_open_bottle_label:"Ընտրեք շիշը",
+      stk_sealed:"Փակ",
+      stk_open_bottle:"Բացել շիշը",
+      stk_finish_bottle:"Ավարտել շիշը",
+      stk_finish_hint:"Պաշարը կնվազի մեկ շշով, իսկ ավարտված շշերի թիվը կավելանա մեկով։",
+      stk_quantity_open_min:"Քանակը չի կարող բացված շշերի թվից քիչ լինել։",
+      stk_bottle_changed:"Տվյալները փոխվել են։ Փակեք պատուհանը և ստուգեք պաշարը։",
       stk_bottle_size:"Շշի ամբողջ տարողությունը",
       stk_usage_grams:"Այս անգամ օգտագործված պաշար (գրամ)",
       stk_usage_percent:"Այս անգամ օգտագործված պաշար (%)",
@@ -4139,12 +4243,23 @@
       stk_search_ph:"Название продукта или подпродукта",
       stk_remaining:"Остаток запаса (%)",
       stk_quantity:"Количество в наличии",
-      stk_quantity_hint:"Учитывайте все оставшиеся единицы, включая открытую упаковку.",
+      stk_quantity_hint:"Учитывайте все оставшиеся единицы, включая открытые флаконы.",
       stk_quantity_count:"В наличии: {n}",
       stk_quantity_unset:"Количество не указано",
       stk_invalid_quantity:"Введите целое число от нуля.",
       stk_remaining_grams:"Остаток запаса (граммы)",
       stk_used:"Использовано",
+      stk_bottle:"Флакон",
+      stk_finished_count:"Израсходовано флаконов",
+      stk_open_count:"Открыто: {n}",
+      stk_sealed_count:"Запечатано: {n}",
+      stk_open_bottle_label:"Выберите флакон",
+      stk_sealed:"Запечатан",
+      stk_open_bottle:"Открыть флакон",
+      stk_finish_bottle:"Завершить флакон",
+      stk_finish_hint:"Количество в наличии уменьшится на один, а число израсходованных флаконов увеличится на один.",
+      stk_quantity_open_min:"Количество не может быть меньше числа открытых флаконов.",
+      stk_bottle_changed:"Данные изменились. Закройте окно и проверьте остаток.",
       stk_bottle_size:"Полный объём флакона",
       stk_usage_grams:"Использовано за этот раз (граммы)",
       stk_usage_percent:"Использовано за этот раз (%)",
