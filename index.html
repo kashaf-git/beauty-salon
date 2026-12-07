@@ -456,6 +456,49 @@
     @media(max-width:760px){.stock-heading{align-items:flex-start;flex-wrap:wrap;}.stock-list-card{padding:16px;}.stock-bottle-scene{margin-top:20px;}}
     @media(prefers-reduced-motion:reduce){.stock-liquid{transition:none;}}
 
+    /* Compact layout for phones, including landscape on touch screens. */
+    @media (max-width:600px), (max-width:960px) and (pointer:coarse) {
+      header{position:relative;}
+      header nav button,.header-controls button{min-height:44px;}
+      .page{padding:16px 12px 72px;}
+      .booking-wrapper,.svc-page-layout{grid-template-columns:minmax(0,1fr);gap:16px;}
+      .card,.availability-panel{padding:16px;}
+      .card h2{font-size:20px;margin-bottom:16px;padding-bottom:10px;}
+      .row-2{grid-template-columns:minmax(0,1fr);gap:12px;}
+      .services-grid,.subsvc-grid,.subsvc-picker-grid{columns:1;}
+      input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+      select,textarea{font-size:16px;min-width:0;max-width:100%;}
+      input[type="date"],input[type="time"],select{min-height:44px;}
+      .service-chip,.btn-book,.pct-btn,.stock-item-btn,.stock-add-child,
+      .stock-quantity-edit,.stock-set,.stock-dialog-actions button,
+      .modal-btn-row button,.confirm-btn-row button{min-height:44px;}
+      .cal-header{gap:8px;margin-bottom:14px;}
+      .cal-header h2{font-size:18px;}
+      .cal-header-spacer{flex-basis:100%;height:0;}
+      .cal-nav-btn{width:44px;height:44px;}
+      .view-btn{min-height:44px;padding:6px 12px;}
+      .month-days-header,.month-body{grid-template-columns:repeat(7,minmax(0,1fr));}
+      .month-days-header div{font-size:10px;letter-spacing:0;overflow-wrap:anywhere;}
+      .month-cell{min-height:64px;min-width:0;padding:3px;}
+      .cell-appt{padding:2px;font-size:10px;}
+      .week-view{overflow-x:auto;}
+      .week-header-row:has(.week-day-head:nth-child(3)),
+      .week-body:has(.week-cell:nth-child(3)){min-width:760px;}
+      .staff-grid,.avail-list{grid-template-columns:minmax(0,1fr);}
+      .modal,.confirm-modal,.gate-box,.stock-dialog{
+        padding:16px;
+        max-height:calc(100vh - 24px);
+        max-height:calc(100dvh - max(12px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)));
+        overflow-y:auto;
+        overscroll-behavior:contain;
+      }
+      .modal-btn-row,.stock-dialog-actions{flex-wrap:wrap;}
+      .stock-dialog-head button{flex:none;min-width:44px;min-height:44px;}
+      .stock-list-card .stock-child-list{grid-template-columns:minmax(0,1fr);}
+      .stock-quantity-edit,.stock-dialog-actions button{overflow-wrap:anywhere;}
+      #toast{max-width:calc(100% - 24px);white-space:normal;text-align:center;}
+    }
+
   </style>
 </head>
 <body>
