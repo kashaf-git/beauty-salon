@@ -171,6 +171,7 @@
 
     /* STAFF */
     .staff-header-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:12px;}
+    .staff-account-actions{display:flex;flex-wrap:wrap;gap:8px;}
     .staff-header-row h2{font-family:Georgia,serif;font-size:26px;color:var(--teal-dark);}
     .btn-add-staff{padding:11px 24px;background:var(--orange);color:white;border:none;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;transition:background .2s;}
     .btn-add-staff:hover{background:#b5511f;}
@@ -500,6 +501,7 @@
     }
 
   </style>
+  <link rel="apple-touch-icon" sizes="200x200" href="./apple-touch-icon.png">
 </head>
 <body>
 
@@ -898,7 +900,10 @@
 <div class="page" id="page-staff">
   <div class="staff-header-row">
     <h2 data-i18n="staff_title">👥 Staff Management</h2>
+    <div class="staff-account-actions">
+      <button type="button" class="btn-add-staff" id="change-password-open" data-i18n="pw_change">Change my password</button>
     <button class="btn-add-staff" onclick="openStaffForm()" data-i18n="btn_add_staff">+ Add Staff Member</button>
+    </div>
   </div>
   <div class="staff-grid" id="staff-grid"><p class="empty-msg">Loading staff…</p></div>
 </div>
@@ -958,6 +963,20 @@
 </div>
 
 <!-- STAFF FORM MODAL -->
+<dialog class="stock-dialog" id="change-password-dialog" aria-labelledby="change-password-title">
+  <form id="change-password-form">
+    <div class="stock-dialog-head"><h3 id="change-password-title" data-i18n="pw_change">Change my password</h3></div>
+    <div class="form-group"><label for="password-current" data-i18n="pw_current">Current password</label><input type="password" id="password-current" autocomplete="current-password" required></div>
+    <div class="form-group"><label for="password-new" data-i18n="pw_new">New password</label><input type="password" id="password-new" autocomplete="new-password" minlength="6" required></div>
+    <div class="form-group"><label for="password-confirm" data-i18n="pw_confirm">Confirm new password</label><input type="password" id="password-confirm" autocomplete="new-password" minlength="6" required></div>
+    <p id="change-password-error" class="stock-error" role="alert"></p>
+    <div class="stock-dialog-actions">
+      <button type="button" class="close-btn" id="change-password-cancel" data-i18n="login_cancel">Cancel</button>
+      <button type="submit" class="btn-add-staff" id="change-password-save" data-i18n="pw_change">Change my password</button>
+    </div>
+  </form>
+</dialog>
+
 <div class="modal-overlay" id="staff-modal">
   <div class="modal staff-form-modal">
     <h3 id="staff-modal-title" data-i18n="add_staff_modal">➕ Add Staff Member</h3>
@@ -1058,6 +1077,7 @@
     from "https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js";
   import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
            createUserWithEmailAndPassword, updatePassword, fetchSignInMethodsForEmail,
+           EmailAuthProvider, reauthenticateWithCredential,
            setPersistence, inMemoryPersistence }
     from "https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js";
 
@@ -1369,6 +1389,49 @@
     };
     return m[code]||'Something went wrong. Please try again.';
   }
+
+  const passwordDialog=document.getElementById('change-password-dialog');
+  const passwordForm=document.getElementById('change-password-form');
+  const passwordError=document.getElementById('change-password-error');
+  const passwordSave=document.getElementById('change-password-save');
+  const passwordCancel=document.getElementById('change-password-cancel');
+  let passwordSaving=false;
+  document.getElementById('change-password-open').addEventListener('click',()=>{
+    if(currentRole!=='admin'||!auth.currentUser?.email||passwordSaving)return;
+    passwordForm.reset();
+    passwordError.textContent='';
+    passwordDialog.showModal();
+    document.getElementById('password-current').focus();
+  });
+  passwordCancel.addEventListener('click',()=>{if(!passwordSaving)passwordDialog.close();});
+  passwordDialog.addEventListener('close',()=>passwordForm.reset());
+  passwordDialog.addEventListener('cancel',event=>{if(passwordSaving)event.preventDefault();});
+  passwordForm.addEventListener('submit',async event=>{
+    event.preventDefault();
+    const user=auth.currentUser;
+    if(passwordSaving||currentRole!=='admin'||!user?.email)return;
+    const current=document.getElementById('password-current').value;
+    const next=document.getElementById('password-new').value;
+    if(next!==document.getElementById('password-confirm').value){
+      passwordError.textContent=t('pw_mismatch');return;
+    }
+    passwordError.textContent='';
+    passwordSaving=passwordSave.disabled=passwordCancel.disabled=true;
+    try{
+      await reauthenticateWithCredential(user,EmailAuthProvider.credential(user.email,current));
+      if(auth.currentUser?.uid!==user.uid||currentRole!=='admin')throw new Error('Account changed');
+      await updatePassword(user,next);
+      passwordDialog.close();
+      showToast(t('pw_done'));
+    }catch(error){
+      const codes={'auth/wrong-password':'pw_wrong','auth/invalid-credential':'pw_wrong',
+        'auth/weak-password':'pw_weak','auth/password-does-not-meet-requirements':'pw_weak',
+        'auth/too-many-requests':'pw_retry'};
+      passwordError.textContent=t(codes[error.code]||'pw_error');
+    }finally{
+      passwordSaving=passwordSave.disabled=passwordCancel.disabled=false;
+    }
+  });
 
   async function doLogout(){
     await signOut(auth);
@@ -4008,6 +4071,16 @@
       upcoming_appts:'🗓 Upcoming Appointments',
       cal_month:'Month', cal_week:'Week', cal_day:'Day',
       staff_title:'👥 Staff Management', btn_add_staff:'+ Add Staff Member',
+      pw_change:'Change my password',
+      pw_current:'Current password',
+      pw_new:'New password',
+      pw_confirm:'Confirm new password',
+      pw_mismatch:'The new passwords do not match.',
+      pw_done:'Password changed.',
+      pw_wrong:'The current password is incorrect.',
+      pw_weak:'Choose a password that meets the password requirements.',
+      pw_retry:'Too many attempts. Try again later.',
+      pw_error:'Could not change the password. Please try again.',
       login_title:'Sign In', login_submit:'Sign In', login_cancel:'Cancel', login_create_pw:'Create Your Password', login_set_pw:'Set Password & Login', lbl_username:'Username', lbl_password:'Password',
       modal_close:'Close', modal_delete:'🗑 Delete', modal_edit:'✏️ Edit', modal_appt_title:'📋 Appointment Details',
       confirm_cancel:'Cancel', confirm_yes:'Yes, Delete',
@@ -4184,6 +4257,16 @@
       cal_day:'Օրվա տեսք',
       staff_title:'👥 Մասնագետների կառավարում',
       btn_add_staff:'+ Ավելացնել նոր մասնագետ',
+      pw_change:'Փոխել իմ գաղտնաբառը',
+      pw_current:'Ընթացիկ գաղտնաբառ',
+      pw_new:'Նոր գաղտնաբառ',
+      pw_confirm:'Հաստատեք նոր գաղտնաբառը',
+      pw_mismatch:'Նոր գաղտնաբառերը չեն համընկնում։',
+      pw_done:'Գաղտնաբառը փոխված է։',
+      pw_wrong:'Ընթացիկ գաղտնաբառը սխալ է։',
+      pw_weak:'Ընտրեք պահանջներին համապատասխան գաղտնաբառ։',
+      pw_retry:'Չափազանց շատ փորձեր։ Փորձեք ավելի ուշ։',
+      pw_error:'Չհաջողվեց փոխել գաղտնաբառը։ Փորձեք կրկին։',
       login_title:'Մուտք գործել',
       login_submit:'Մուտք',
       login_cancel:'Չեղարկել գործողությունը',
@@ -4372,6 +4455,16 @@
       upcoming_appts:'🗓 Предстоящие записи',
       cal_month:'Месяц', cal_week:'Неделя', cal_day:'День',
       staff_title:'👥 Управление персоналом', btn_add_staff:'+ Добавить сотрудника',
+      pw_change:'Изменить мой пароль',
+      pw_current:'Текущий пароль',
+      pw_new:'Новый пароль',
+      pw_confirm:'Подтвердите новый пароль',
+      pw_mismatch:'Новые пароли не совпадают.',
+      pw_done:'Пароль изменён.',
+      pw_wrong:'Текущий пароль неверен.',
+      pw_weak:'Выберите пароль, соответствующий требованиям.',
+      pw_retry:'Слишком много попыток. Попробуйте позже.',
+      pw_error:'Не удалось изменить пароль. Попробуйте снова.',
       login_title:'Войти', login_submit:'Войти', login_cancel:'Отмена', login_create_pw:'Создать пароль', login_set_pw:'Задать пароль и войти', lbl_username:'Имя пользователя', lbl_password:'Пароль',
       modal_close:'Закрыть', modal_delete:'🗑 Удалить', modal_edit:'✏️ Изменить', modal_appt_title:'📋 Детали записи',
       confirm_cancel:'Отмена', confirm_yes:'Да, удалить',
