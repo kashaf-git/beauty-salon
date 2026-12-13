@@ -171,6 +171,11 @@
 
     /* STAFF */
     .staff-header-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:12px;}
+    .password-entry{display:flex;gap:8px;align-items:center;}
+    .password-entry input{min-width:0;}
+    .password-character{flex:none;width:1.5em;text-align:center;font-family:monospace;}
+    .password-visibility{display:flex;align-items:center;gap:8px;margin-bottom:14px;}
+    .password-visibility label{margin:0;cursor:pointer;}
     .staff-account-actions{display:flex;flex-wrap:wrap;gap:8px;}
     .staff-header-row h2{font-family:Georgia,serif;font-size:26px;color:var(--teal-dark);}
     .btn-add-staff{padding:11px 24px;background:var(--orange);color:white;border:none;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;transition:background .2s;}
@@ -966,9 +971,10 @@
 <dialog class="stock-dialog" id="change-password-dialog" aria-labelledby="change-password-title">
   <form id="change-password-form">
     <div class="stock-dialog-head"><h3 id="change-password-title" data-i18n="pw_change">Change my password</h3></div>
-    <div class="form-group"><label for="password-current" data-i18n="pw_current">Current password</label><input type="password" id="password-current" autocomplete="current-password" required></div>
-    <div class="form-group"><label for="password-new" data-i18n="pw_new">New password</label><input type="password" id="password-new" autocomplete="new-password" minlength="6" required></div>
-    <div class="form-group"><label for="password-confirm" data-i18n="pw_confirm">Confirm new password</label><input type="password" id="password-confirm" autocomplete="new-password" minlength="6" required></div>
+    <div class="form-group"><label for="password-current" data-i18n="pw_current">Current password</label><div class="password-entry"><input type="password" id="password-current" autocomplete="current-password" required><span class="password-character" aria-hidden="true"></span></div></div>
+    <div class="form-group"><label for="password-new" data-i18n="pw_new">New password</label><div class="password-entry"><input type="password" id="password-new" autocomplete="new-password" minlength="6" required><span class="password-character" aria-hidden="true"></span></div></div>
+    <div class="form-group"><label for="password-confirm" data-i18n="pw_confirm">Confirm new password</label><div class="password-entry"><input type="password" id="password-confirm" autocomplete="new-password" minlength="6" required><span class="password-character" aria-hidden="true"></span></div></div>
+    <div class="password-visibility"><input type="checkbox" id="show-change-password" aria-controls="password-current password-new password-confirm"><label for="show-change-password" data-i18n="pw_show">Show passwords</label></div>
     <p id="change-password-error" class="stock-error" role="alert"></p>
     <div class="stock-dialog-actions">
       <button type="button" class="close-btn" id="change-password-cancel" data-i18n="login_cancel">Cancel</button>
@@ -1396,15 +1402,45 @@
   const passwordSave=document.getElementById('change-password-save');
   const passwordCancel=document.getElementById('change-password-cancel');
   let passwordSaving=false;
+  const passwordVisibility=document.getElementById('show-change-password');
+  const passwordInputs=passwordForm.querySelectorAll('.password-entry input');
+  const clearPasswordPreviews=[];
+  passwordInputs.forEach(input=>{
+    const preview=input.nextElementSibling;
+    let timer;
+    function clearPreview(){
+      clearTimeout(timer);
+      preview.textContent='';
+    }
+    clearPasswordPreviews.push(clearPreview);
+    input.addEventListener('input',event=>{
+      clearPreview();
+      if(!passwordVisibility.checked&&!event.isComposing&&event.inputType==='insertText'&&event.data&&[...event.data].length===1){
+        preview.textContent=event.data;
+        timer=setTimeout(()=>{preview.textContent='•';},700);
+      }
+    });
+    input.addEventListener('blur',clearPreview);
+  });
+  function syncPasswordVisibility(){
+    clearPasswordPreviews.forEach(clear=>clear());
+    passwordInputs.forEach(input=>{input.type=passwordVisibility.checked?'text':'password';});
+  }
+  passwordVisibility.addEventListener('change',syncPasswordVisibility);
+  function resetPasswordDialog(){
+    passwordForm.reset();
+    syncPasswordVisibility();
+  }
+
   document.getElementById('change-password-open').addEventListener('click',()=>{
     if(currentRole!=='admin'||!auth.currentUser?.email||passwordSaving)return;
-    passwordForm.reset();
+    resetPasswordDialog();
     passwordError.textContent='';
     passwordDialog.showModal();
     document.getElementById('password-current').focus();
   });
   passwordCancel.addEventListener('click',()=>{if(!passwordSaving)passwordDialog.close();});
-  passwordDialog.addEventListener('close',()=>passwordForm.reset());
+  passwordDialog.addEventListener('close',resetPasswordDialog);
   passwordDialog.addEventListener('cancel',event=>{if(passwordSaving)event.preventDefault();});
   passwordForm.addEventListener('submit',async event=>{
     event.preventDefault();
@@ -4072,6 +4108,7 @@
       cal_month:'Month', cal_week:'Week', cal_day:'Day',
       staff_title:'👥 Staff Management', btn_add_staff:'+ Add Staff Member',
       pw_change:'Change my password',
+      pw_show:'Show passwords',
       pw_current:'Current password',
       pw_new:'New password',
       pw_confirm:'Confirm new password',
@@ -4258,6 +4295,7 @@
       staff_title:'👥 Մասնագետների կառավարում',
       btn_add_staff:'+ Ավելացնել նոր մասնագետ',
       pw_change:'Փոխել իմ գաղտնաբառը',
+      pw_show:'Ցուցադրել գաղտնաբառերը',
       pw_current:'Ընթացիկ գաղտնաբառ',
       pw_new:'Նոր գաղտնաբառ',
       pw_confirm:'Հաստատեք նոր գաղտնաբառը',
@@ -4456,6 +4494,7 @@
       cal_month:'Месяц', cal_week:'Неделя', cal_day:'День',
       staff_title:'👥 Управление персоналом', btn_add_staff:'+ Добавить сотрудника',
       pw_change:'Изменить мой пароль',
+      pw_show:'Показать пароли',
       pw_current:'Текущий пароль',
       pw_new:'Новый пароль',
       pw_confirm:'Подтвердите новый пароль',
