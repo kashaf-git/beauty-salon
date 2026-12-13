@@ -171,9 +171,6 @@
 
     /* STAFF */
     .staff-header-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:12px;}
-    .password-entry{display:flex;gap:8px;align-items:center;}
-    .password-entry input{min-width:0;}
-    .password-character{flex:none;width:1.5em;text-align:center;font-family:monospace;}
     .password-visibility{display:flex;align-items:center;gap:8px;margin-bottom:14px;}
     .password-visibility label{margin:0;cursor:pointer;}
     .staff-account-actions{display:flex;flex-wrap:wrap;gap:8px;}
@@ -971,9 +968,9 @@
 <dialog class="stock-dialog" id="change-password-dialog" aria-labelledby="change-password-title">
   <form id="change-password-form">
     <div class="stock-dialog-head"><h3 id="change-password-title" data-i18n="pw_change">Change my password</h3></div>
-    <div class="form-group"><label for="password-current" data-i18n="pw_current">Current password</label><div class="password-entry"><input type="password" id="password-current" autocomplete="current-password" required><span class="password-character" aria-hidden="true"></span></div></div>
-    <div class="form-group"><label for="password-new" data-i18n="pw_new">New password</label><div class="password-entry"><input type="password" id="password-new" autocomplete="new-password" minlength="6" required><span class="password-character" aria-hidden="true"></span></div></div>
-    <div class="form-group"><label for="password-confirm" data-i18n="pw_confirm">Confirm new password</label><div class="password-entry"><input type="password" id="password-confirm" autocomplete="new-password" minlength="6" required><span class="password-character" aria-hidden="true"></span></div></div>
+    <div class="form-group"><label for="password-current" data-i18n="pw_current">Current password</label><input type="password" id="password-current" autocomplete="current-password" required></div>
+    <div class="form-group"><label for="password-new" data-i18n="pw_new">New password</label><input type="password" id="password-new" autocomplete="new-password" minlength="6" required></div>
+    <div class="form-group"><label for="password-confirm" data-i18n="pw_confirm">Confirm new password</label><input type="password" id="password-confirm" autocomplete="new-password" minlength="6" required></div>
     <div class="password-visibility"><input type="checkbox" id="show-change-password" aria-controls="password-current password-new password-confirm"><label for="show-change-password" data-i18n="pw_show">Show passwords</label></div>
     <p id="change-password-error" class="stock-error" role="alert"></p>
     <div class="stock-dialog-actions">
@@ -1403,27 +1400,8 @@
   const passwordCancel=document.getElementById('change-password-cancel');
   let passwordSaving=false;
   const passwordVisibility=document.getElementById('show-change-password');
-  const passwordInputs=passwordForm.querySelectorAll('.password-entry input');
-  const clearPasswordPreviews=[];
-  passwordInputs.forEach(input=>{
-    const preview=input.nextElementSibling;
-    let timer;
-    function clearPreview(){
-      clearTimeout(timer);
-      preview.textContent='';
-    }
-    clearPasswordPreviews.push(clearPreview);
-    input.addEventListener('input',event=>{
-      clearPreview();
-      if(!passwordVisibility.checked&&!event.isComposing&&event.inputType==='insertText'&&event.data&&[...event.data].length===1){
-        preview.textContent=event.data;
-        timer=setTimeout(()=>{preview.textContent='•';},700);
-      }
-    });
-    input.addEventListener('blur',clearPreview);
-  });
+  const passwordInputs=passwordForm.querySelectorAll('input[autocomplete="current-password"],input[autocomplete="new-password"]');
   function syncPasswordVisibility(){
-    clearPasswordPreviews.forEach(clear=>clear());
     passwordInputs.forEach(input=>{input.type=passwordVisibility.checked?'text':'password';});
   }
   passwordVisibility.addEventListener('change',syncPasswordVisibility);
