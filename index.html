@@ -503,14 +503,32 @@
     }
 
     .gram-rate-input,.gram-amount{width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;font:inherit;}
+    #gram-rate-service{margin:8px 0 16px;color:var(--teal-dark);font-weight:600;overflow-wrap:anywhere;}
     .gram-rate-below-price{margin-top:12px;}
     .gram-line{padding:14px 0;border-bottom:1px solid var(--border);}
     .gram-line h3{margin-bottom:8px;color:var(--teal-dark);overflow-wrap:anywhere;}
     .gram-line-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;}
     .gram-subtotal{margin-top:16px;text-align:right;font-weight:700;}
-    #gram-choices .service-chip{width:100%;text-align:left;font:inherit;}
-    #gram-choices .service-chip:disabled{opacity:.55;cursor:default;}
-    #gram-picker-path{margin:10px 0;overflow-wrap:anywhere;}
+    #gram-choices .service-chip{
+      width:100%;min-height:46px;text-align:left;font:inherit;font-weight:600;
+      border:2px solid var(--teal-dark);background:white;color:var(--text);
+      box-shadow:0 2px 4px rgba(30,100,100,.1);
+    }
+    #gram-choices .service-chip:enabled::after{
+      content:"+";margin-left:auto;color:#267575;font-size:22px;line-height:1;
+    }
+    @media(hover:hover){
+      #gram-choices .service-chip:enabled:hover{background:var(--teal-light);border-color:#267575;}
+    }
+    #gram-choices .service-chip:focus-visible{outline:3px solid #226767;outline-offset:2px;}
+    #gram-choices .service-chip:enabled:active{background:#bce5e5;box-shadow:none;}
+    #gram-choices .service-chip:disabled{
+      border-color:var(--border);background:var(--grey);color:#686868;cursor:default;box-shadow:none;
+    }
+    .gram-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:24px;}
+    #gram-choices{display:grid;gap:8px;margin-top:10px;}
+    #gram-choices .service-chip{overflow-wrap:anywhere;}
+    @media(max-width:700px){.gram-layout{grid-template-columns:minmax(0,1fr);gap:12px;}}
   </style>
   <link rel="apple-touch-icon" sizes="200x200" href="./apple-touch-icon.png">
 </head>
@@ -588,20 +606,18 @@
 <section class="page" id="page-grams">
   <div class="card">
     <h2 data-i18n="gram_title">Gram (g) Calculator</h2>
-    <button type="button" class="btn-add-staff" id="gram-add" data-i18n="gram_add">Add service</button>
-    <div id="gram-lines"></div>
-    <p class="gram-subtotal"><span data-i18n="gram_subtotal">Subtotal</span> <output id="gram-subtotal" aria-live="polite">0.00 ֏</output></p>
+    <div class="gram-layout">
+      <div>
+        <h3 data-i18n="gram_add">Add service</h3>
+        <div id="gram-choices"></div>
+      </div>
+      <div>
+        <div id="gram-lines"></div>
+        <p class="gram-subtotal"><span data-i18n="gram_subtotal">Subtotal</span> <output id="gram-subtotal" aria-live="polite">0.00 ֏</output></p>
+      </div>
+    </div>
   </div>
 </section>
-<dialog class="stock-dialog" id="gram-picker" aria-labelledby="gram-picker-title">
-  <div class="stock-dialog-head"><h3 id="gram-picker-title" data-i18n="gram_add">Add service</h3></div>
-  <p id="gram-picker-path"></p>
-  <div id="gram-choices" class="services-grid"></div>
-  <div class="stock-dialog-actions">
-    <button type="button" class="close-btn" id="gram-back" data-i18n="gram_back">Back</button>
-    <button type="button" class="close-btn" id="gram-cancel" data-i18n="confirm_cancel">Cancel</button>
-  </div>
-</dialog>
 
 <div class="page" id="page-stock">
   <div class="stock-heading"><div><h2 data-i18n="stock_title">📦 Stock Levels</h2><p data-i18n="stk_intro">Select a product to check or update its remaining stock.</p></div><button type="button" class="btn-add-staff" id="stock-add-product" data-i18n="stk_add">+ Add product</button></div>
@@ -770,7 +786,9 @@
       <label data-i18n="svc_emoji_lbl">Emoji Icon</label>
       <input type="text" id="svc-emoji" data-i18n-placeholder="svc_emoji_ph" placeholder="e.g. 💅" maxlength="4"/>
     </div>
-    <div class="form-group"><label for="svc-gram-rate" data-i18n="gram_rate">Price per (g)</label><input class="gram-rate-input" id="svc-gram-rate" type="number" min="0" step="any" inputmode="decimal"></div>
+    <div class="form-group"><label data-i18n="gram_rate">Price per (g)</label>
+          <div id="svc-gram-price-list"></div>
+          <button type="button" class="btn-add-price" onclick="addPriceRow('svc-gram')" data-i18n="add_price">+ Add another price</button></div>
     <button class="btn-save-staff" onclick="saveSvc()" data-i18n="btn_save_svc">💾 Save Service</button>
     <div class="modal-btn-row" style="margin-top:10px">
       <button class="close-btn" onclick="closeSvcModal()" data-i18n="confirm_cancel">Cancel</button>
@@ -795,7 +813,9 @@
         <label data-i18n="subsvc_price_lbl">Price (optional)</label>
         <div id="subsvc-price-list"></div>
         <button type="button" class="btn-add-price" onclick="addPriceRow('subsvc')" data-i18n="add_price">+ Add another price</button>
-        <div class="gram-rate-below-price"><label for="subsvc-gram-rate" data-i18n="gram_rate">Price per (g)</label><input class="gram-rate-input" id="subsvc-gram-rate" type="number" min="0" step="any" inputmode="decimal"></div>
+        <div class="gram-rate-below-price"><label data-i18n="gram_rate">Price per (g)</label>
+          <div id="subsvc-gram-price-list"></div>
+          <button type="button" class="btn-add-price" onclick="addPriceRow('subsvc-gram')" data-i18n="add_price">+ Add another price</button></div>
       </div>
       <div class="form-group">
         <label data-i18n="subsvc_duration_lbl">Duration (optional)</label>
@@ -833,7 +853,9 @@
         <label data-i18n="subsvc_price_lbl">Price (optional)</label>
         <div id="opt-price-list"></div>
         <button type="button" class="btn-add-price" onclick="addPriceRow('opt')" data-i18n="add_price">+ Add another price</button>
-        <div class="gram-rate-below-price"><label for="opt-gram-rate" data-i18n="gram_rate">Price per (g)</label><input class="gram-rate-input" id="opt-gram-rate" type="number" min="0" step="any" inputmode="decimal"></div>
+        <div class="gram-rate-below-price"><label data-i18n="gram_rate">Price per (g)</label>
+          <div id="opt-gram-price-list"></div>
+          <button type="button" class="btn-add-price" onclick="addPriceRow('opt-gram')" data-i18n="add_price">+ Add another price</button></div>
       </div>
       <div class="form-group">
         <label data-i18n="subsvc_duration_lbl">Duration (optional)</label>
@@ -900,6 +922,15 @@
 </div>
 
 <!-- PRICE PICKER MODAL (for items with multiple prices) -->
+<dialog id="gram-rate-picker" class="stock-dialog" aria-labelledby="gram-rate-title">
+  <div class="stock-dialog-head"><h3 id="gram-rate-title" data-i18n="choose_price">Select a Price</h3></div>
+  <p id="gram-rate-service"></p>
+  <div class="price-picker-grid" id="gram-rate-buttons"></div>
+  <form method="dialog" class="stock-dialog-actions">
+    <button class="close-btn" data-i18n="confirm_cancel">Cancel</button>
+  </form>
+</dialog>
+
 <div class="modal-overlay" id="price-picker-modal">
   <div class="modal" style="width:420px;max-width:92vw">
     <h3 id="price-picker-title">Select a Price</h3>
@@ -1166,18 +1197,21 @@
       servicesCache.sort(bySortOrder);
       renderBookingServiceChips();
       if(document.getElementById('page-services').classList.contains('active')) renderSvcList();
+      if(document.getElementById('page-grams').classList.contains('active')) renderGramChoices();
       if(document.getElementById('page-promos').classList.contains('active')) renderPromosPage();
     }, err=>console.error('Services listener error:',err)));
 
     unsubData.push(onSnapshot(subSvcCol, snap=>{
       subServicesCache = snap.docs.map(d=>({id:d.id,...d.data()}));
       if(activeSvcId) renderSubSvcPanel(activeSvcId);
+      if(document.getElementById('page-grams').classList.contains('active')) renderGramChoices();
       if(document.getElementById('page-promos').classList.contains('active')) renderPromosPage();
     }, err=>console.error('SubServices listener error:',err)));
 
     unsubData.push(onSnapshot(optCol, snap=>{
       optionsCache = snap.docs.map(d=>({id:d.id,...d.data()}));
       if(activeSvcId) renderSubSvcPanel(activeSvcId);
+      if(document.getElementById('page-grams').classList.contains('active')) renderGramChoices();
       if(document.getElementById('page-promos').classList.contains('active')) renderPromosPage();
     }, err=>console.error('Options listener error:',err)));
 
@@ -1269,8 +1303,8 @@
     } else {
       currentRole = null;
       stopDataListeners();
+      document.getElementById('gram-rate-picker').close();
       gramLines.length=0;
-      gramPicker.close();
       renderGramLines();
       document.getElementById('logged-in-label').style.display='none';
       document.getElementById('btn-login-nav').style.display='inline';
@@ -1507,7 +1541,7 @@
     if(name==='staff')    renderStaffPage();
     if(name==='services'){ renderSvcList(); if(activeSvcId) renderSubSvcPanel(activeSvcId); }
     if(name==='promos') renderPromosPage();
-    if(name==='grams') renderGramLines();
+    if(name==='grams'){ renderGramChoices(); renderGramLines(); }
     if(name==='stock') renderStock();
     if(name==='stock-history')loadStockHistory();
   }
@@ -2666,7 +2700,7 @@
   function openSvcForm(id=null){
     document.getElementById('svc-id').value=id||'';
     document.getElementById('svc-name-en').value='';
-    document.getElementById('svc-gram-rate').value='';
+    renderPriceRows('svc-gram', []);
     document.getElementById('svc-name-hy').value='';
     document.getElementById('svc-name-ru').value='';
     document.getElementById('svc-emoji').value='';
@@ -2675,7 +2709,7 @@
       if(s){
         document.getElementById('svc-modal-title').textContent=t('edit_service');
         document.getElementById('svc-name-en').value=s.name_en||s.name||'';
-        document.getElementById('svc-gram-rate').value=s.pricePerGram??'';
+        renderPriceRows('svc-gram', getGramRates(s));
         document.getElementById('svc-name-hy').value=s.name_hy||'';
         document.getElementById('svc-name-ru').value=s.name_ru||'';
         document.getElementById('svc-emoji').value=s.emoji||'';
@@ -2686,9 +2720,8 @@
   function closeSvcModal(){ document.getElementById('svc-modal').classList.remove('open'); }
 
   async function saveSvc(){
-    const rateInput=document.getElementById('svc-gram-rate');
-    if(!rateInput.validity.valid){showToast(t('gram_invalid'));return;}
-    const pricePerGram=rateInput.value===''?null:Number(rateInput.value);
+    const pricesPerGram=readGramRates('svc-gram');
+    if(!pricesPerGram)return;
     const id      = document.getElementById('svc-id').value;
     const name_en = document.getElementById('svc-name-en').value.trim();
     const name_hy = document.getElementById('svc-name-hy').value.trim();
@@ -2697,7 +2730,7 @@
     if(!name_en && !name_hy && !name_ru){ showToast('⚠️ Please enter a service name in at least one language.'); return; }
     showSync('syncing','Saving…');
     try{
-      const data = { pricePerGram, name_en, name_hy, name_ru, emoji, name: name_en || name_hy || name_ru };
+      const data = { pricesPerGram, pricePerGram:pricesPerGram[0]??null, name_en, name_hy, name_ru, emoji, name: name_en || name_hy || name_ru };
       if(id){ await updateDoc(doc(db,'services',id),data); showToast('✅ Service updated.'); }
       else   { const so=servicesCache.length; await addDoc(svcCol,{...data,sortOrder:so,createdAt:serverTimestamp()}); showToast('✅ Service added.'); }
       closeSvcModal(); showSync('synced','Saved');
@@ -2729,12 +2762,31 @@
   }
 
   // Render editable price rows into a container ('subsvc' or 'opt')
+  function getGramRates(item){
+    const rates=Array.isArray(item.pricesPerGram)?item.pricesPerGram:[item.pricePerGram];
+    return [...new Set(rates.filter(rate=>Number.isFinite(rate) && rate>=0))];
+  }
+
+  function readGramRates(prefix){
+    const invalid=document.querySelector('#'+prefix+'-price-list input:invalid');
+    if(invalid){
+      invalid.focus();
+      showToast(t('gram_invalid'));
+      return null;
+    }
+    return [...new Set(readPriceRows(prefix).map(Number))];
+  }
+
   function renderPriceRows(prefix, prices){
+    const gramRate=prefix.endsWith('-gram');
+    const attributes=gramRate
+      ? `type="number" min="0" step="any" inputmode="decimal" aria-label="${esc(t('gram_rate'))}"`
+      : 'type="text"';
     const list = document.getElementById(prefix+'-price-list');
     const arr = (prices && prices.length) ? prices : [''];
     list.innerHTML = arr.map((p,i)=>`
       <div class="price-row">
-        <input type="text" class="${prefix}-price-input" value="${esc(String(p))}" placeholder="e.g. 25"/>
+        <input ${attributes} class="${prefix}-price-input${gramRate?' gram-rate-input':''}" value="${esc(String(p))}" placeholder="e.g. 25"/>
         <button type="button" class="price-row-del" onclick="removePriceRow('${prefix}',${i})" title="Remove">✕</button>
       </div>
     `).join('');
@@ -2745,6 +2797,7 @@
       .map(inp=>inp.value.trim()).filter(v=>v!=='');
   }
   function addPriceRow(prefix){
+    if(prefix.endsWith('-gram') && !readGramRates(prefix))return;
     const current = Array.from(document.querySelectorAll('.'+prefix+'-price-input')).map(i=>i.value);
     current.push('');
     renderPriceRows(prefix, current);
@@ -2802,7 +2855,7 @@
     document.getElementById('subsvc-id').value=id||'';
     document.getElementById('subsvc-service-id').value=activeSvcId||'';
     document.getElementById('subsvc-name-en').value='';
-    document.getElementById('subsvc-gram-rate').value='';
+    renderPriceRows('subsvc-gram', []);
     document.getElementById('subsvc-name-hy').value='';
     document.getElementById('subsvc-name-ru').value='';
     renderDurationRows('subsvc', []);
@@ -2815,7 +2868,7 @@
       if(ss){
         document.getElementById('subsvc-modal-title').textContent=t('edit_subsvc');
         document.getElementById('subsvc-name-en').value=ss.name_en||ss.name||'';
-        document.getElementById('subsvc-gram-rate').value=ss.pricePerGram??'';
+        renderPriceRows('subsvc-gram', getGramRates(ss));
         document.getElementById('subsvc-name-hy').value=ss.name_hy||'';
         document.getElementById('subsvc-name-ru').value=ss.name_ru||'';
         renderPriceRows('subsvc', getItemPrices(ss));
@@ -2830,9 +2883,8 @@
   function closeSubSvcModal(){ document.getElementById('subsvc-modal').classList.remove('open'); }
 
   async function saveSubSvc(){
-    const rateInput=document.getElementById('subsvc-gram-rate');
-    if(!rateInput.validity.valid){showToast(t('gram_invalid'));return;}
-    const pricePerGram=rateInput.value===''?null:Number(rateInput.value);
+    const pricesPerGram=readGramRates('subsvc-gram');
+    if(!pricesPerGram)return;
     const id        = document.getElementById('subsvc-id').value;
     const serviceId = document.getElementById('subsvc-service-id').value;
     const name_en   = document.getElementById('subsvc-name-en').value.trim();
@@ -2849,7 +2901,7 @@
     if(!serviceId){ showToast('⚠️ No service selected.'); return; }
     showSync('syncing','Saving…');
     try{
-      const data = { pricePerGram,
+      const data = { pricesPerGram, pricePerGram:pricesPerGram[0]??null,
         name_en, name_hy, name_ru, price, prices, duration, durations,
         desc_en, desc_hy, desc_ru,
         name: name_en || name_hy || name_ru,
@@ -2874,7 +2926,7 @@
     document.getElementById('opt-id').value=id||'';
     document.getElementById('opt-subsvc-id').value=subServiceId||'';
     document.getElementById('opt-name-en').value='';
-    document.getElementById('opt-gram-rate').value='';
+    renderPriceRows('opt-gram', []);
     document.getElementById('opt-name-hy').value='';
     document.getElementById('opt-name-ru').value='';
     renderDurationRows('opt', []);
@@ -2887,7 +2939,7 @@
       if(o){
         document.getElementById('opt-modal-title').textContent=t('edit_option_modal');
         document.getElementById('opt-name-en').value=o.name_en||o.name||'';
-        document.getElementById('opt-gram-rate').value=o.pricePerGram??'';
+        renderPriceRows('opt-gram', getGramRates(o));
         document.getElementById('opt-name-hy').value=o.name_hy||'';
         document.getElementById('opt-name-ru').value=o.name_ru||'';
         renderPriceRows('opt', getItemPrices(o));
@@ -2902,9 +2954,8 @@
   function closeOptModal(){ document.getElementById('opt-modal').classList.remove('open'); }
 
   async function saveOpt(){
-    const rateInput=document.getElementById('opt-gram-rate');
-    if(!rateInput.validity.valid){showToast(t('gram_invalid'));return;}
-    const pricePerGram=rateInput.value===''?null:Number(rateInput.value);
+    const pricesPerGram=readGramRates('opt-gram');
+    if(!pricesPerGram)return;
     const id           = document.getElementById('opt-id').value;
     const subServiceId = document.getElementById('opt-subsvc-id').value;
     const name_en = document.getElementById('opt-name-en').value.trim();
@@ -2921,7 +2972,7 @@
     if(!subServiceId){ showToast('⚠️ No sub-service selected.'); return; }
     showSync('syncing','Saving…');
     try{
-      const data = { pricePerGram,
+      const data = { pricesPerGram, pricePerGram:pricesPerGram[0]??null,
         name_en, name_hy, name_ru, price, prices, duration, durations,
         desc_en, desc_hy, desc_ru, subServiceId,
         name: name_en || name_hy || name_ru,
@@ -4147,7 +4198,6 @@
       gram_used:'Grams used',
       gram_cost:'Cost',
       gram_remove:'Remove',
-      gram_back:'Back',
       gram_no_rate:'No price per gram',
       pw_show:'Show passwords',
       pw_current:'Current password',
@@ -4345,7 +4395,6 @@
       gram_used:'Օգտագործված գրամներ',
       gram_cost:'Արժեքը',
       gram_remove:'Հեռացնել',
-      gram_back:'Հետ',
       gram_no_rate:'Գինը նշված չէ',
       pw_show:'Ցուցադրել գաղտնաբառերը',
       pw_current:'Ընթացիկ գաղտնաբառ',
@@ -4555,7 +4604,6 @@
       gram_used:'Использовано граммов',
       gram_cost:'Стоимость',
       gram_remove:'Удалить',
-      gram_back:'Назад',
       gram_no_rate:'Цена за грамм не указана',
       pw_show:'Показать пароли',
       pw_current:'Текущий пароль',
@@ -4701,49 +4749,76 @@
     });
     document.getElementById('lang-dropdown').classList.remove('open');
     applyTranslations();
-    if(document.getElementById('page-grams').classList.contains('active'))renderGramLines();
+    if(document.getElementById('page-grams').classList.contains('active')){ renderGramChoices(); renderGramLines(); }
     showToast(lang==='en'?'Language: English':lang==='hy'?'Լեզու: Հայերեն':'Язык: Русский');
   }
 
   const gramLines=[];
-  const gramPicker=document.getElementById('gram-picker');
   const gramChoices=document.getElementById('gram-choices');
   const gramLineList=document.getElementById('gram-lines');
-  let gramPath=[];
 
-  function gramOption(item,children=[]){
-    return {item,children};
-  }
-  function renderGramPicker(){
-    const current=gramPath.at(-1);
-    const options=current?current.children:[...servicesCache].sort(bySortOrder).map(service=>
-      gramOption(service,subServicesCache.filter(sub=>sub.serviceId===service.id).sort(bySortOrder).map(sub=>
-        gramOption(sub,optionsCache.filter(option=>option.subServiceId===sub.id).sort(bySortOrder).map(option=>gramOption(option))))));
-    document.getElementById('gram-picker-path').textContent=gramPath.map(entry=>getLocalizedName(entry.item)).join(' › ');
-    document.getElementById('gram-back').hidden=!current;
-    gramChoices.replaceChildren();
-    function addChoice(entry,path,select){
-      const button=document.createElement('button');
-      const rate=entry.item.pricePerGram;
-      button.type='button';
-      button.className='service-chip';
-      button.disabled=select&&!Number.isFinite(rate);
-      button.textContent=(entry.item.emoji?entry.item.emoji+' ':'')+getLocalizedName(entry.item)+
-        (select?' · '+(Number.isFinite(rate)?rate+' ֏/g':t('gram_no_rate')):' ›');
-      button.onclick=()=>{
-        if(!select){
-          gramPath=path;
-          renderGramPicker();
-          return;
-        }
-        gramLines.push({items:path.map(selected=>selected.item),rate,grams:0});
-        gramPicker.close();
-        renderGramLines();
-      };
-      gramChoices.append(button);
+  function selectGramRate(items,rates){
+    function addLine(rate){
+      gramLines.push({items,rate,grams:0});
+      renderGramLines();
+      gramLineList.lastElementChild.querySelector('input').focus();
     }
-    if(current&&Number.isFinite(current.item.pricePerGram))addChoice(current,gramPath,true);
-    for(const entry of options)addChoice(entry,[...gramPath,entry],!entry.children.length);
+    if(rates.length===1){
+      addLine(rates[0]);
+      return;
+    }
+    const picker=document.getElementById('gram-rate-picker');
+    document.getElementById('gram-rate-service').textContent=getLocalizedName(items.at(-1));
+    const grid=document.getElementById('gram-rate-buttons');
+    grid.replaceChildren();
+    for(const rate of rates){
+      const button=document.createElement('button');
+      button.type='button';
+      button.className='price-pick-btn';
+      button.textContent=rate+' ֏/g';
+      button.onclick=()=>{
+        picker.close();
+        addLine(rate);
+      };
+      grid.append(button);
+    }
+    picker.showModal();
+  }
+
+  function renderGramChoices(){
+    const serviceName=item=>(item.name_en || item.name || '').toLowerCase().replace(/[^a-z0-9]+/g,'');
+    const hair=servicesCache.find(service=>serviceName(service)==='hair');
+    gramChoices.replaceChildren();
+    if(hair){
+      const allowed=new Map([
+        ['haircolor',new Set([
+          'londahaircolor80gr','londahaircolorforas60gr','hairdeveloper',
+          'londahaircolorforas80gr','londahaircolor60gr','lightening','wella'
+        ])],
+        ['hairtreatmentultimaterepair',new Set([
+          'hairdressingservices','hairtreatmentultimaterepairmaterialcost'
+        ])]
+      ]);
+      const groups=subServicesCache.filter(sub=>sub.serviceId===hair.id).sort(bySortOrder);
+      for(const group of groups){
+        const names=allowed.get(serviceName(group));
+        if(!names)continue;
+        const options=optionsCache.filter(option=>option.subServiceId===group.id).sort(bySortOrder);
+        for(const option of options){
+          // Consume each allowed name once, even if the catalogue contains duplicates.
+          if(!names.delete(serviceName(option)))continue;
+          const rates=getGramRates(option);
+          const button=document.createElement('button');
+          button.type='button';
+          button.className='service-chip';
+          button.disabled=!rates.length;
+          const label=rates.length?rates.join(' / ')+' ֏/g':t('gram_no_rate');
+          button.textContent=getLocalizedName(option)+' · '+label;
+          button.onclick=()=>selectGramRate([hair,group,option],rates);
+          gramChoices.append(button);
+        }
+      }
+    }
     if(!gramChoices.children.length)gramChoices.textContent=t('no_services_available');
   }
 
@@ -4784,17 +4859,6 @@
     });
     updateGramTotals();
   }
-
-  document.getElementById('gram-add').addEventListener('click',()=>{
-    gramPath=[];
-    renderGramPicker();
-    gramPicker.showModal();
-  });
-  document.getElementById('gram-back').addEventListener('click',()=>{
-    gramPath.pop();
-    renderGramPicker();
-  });
-  document.getElementById('gram-cancel').addEventListener('click',()=>gramPicker.close());
 
   function toggleLangDropdown(){
     document.getElementById('lang-dropdown').classList.toggle('open');
