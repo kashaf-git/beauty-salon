@@ -200,6 +200,8 @@
     #opt-picker-modal{z-index:420;}
     #price-picker-modal{z-index:440;}
     #pct-picker-modal{z-index:460;}
+    #booking-custom-price-form{display:grid;gap:10px;border-top:1px solid var(--border);padding-top:16px;margin-top:18px;}
+    #booking-custom-price{width:100%;padding:12px;border:1.5px solid var(--teal);border-radius:10px;font-size:16px;}
     /* Price picker */
     .price-picker-grid{display:flex;flex-direction:column;gap:10px;}
     .price-pick-btn{padding:16px;font-size:18px;font-weight:700;color:var(--teal-dark);background:var(--teal-light);border:2px solid var(--teal);border-radius:12px;cursor:pointer;transition:all .15s;}
@@ -508,6 +510,18 @@
     .gram-line{padding:14px 0;border-bottom:1px solid var(--border);}
     .gram-line h3{margin-bottom:8px;color:var(--teal-dark);overflow-wrap:anywhere;}
     .gram-line-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;}
+    #gram-link{display:block;margin:16px 0 0 auto;}
+    #gram-link:disabled{opacity:.5;cursor:default;}
+    #gram-appointments{width:540px;}
+    #gram-appointments[open]{display:flex;flex-direction:column;gap:12px;}
+    #gram-appointments .stock-dialog-actions{margin-top:0;}
+    #gram-appointment-list{display:grid;gap:10px;overflow-y:auto;overscroll-behavior:contain;padding:4px;}
+    .gram-appointment{display:grid;gap:5px;text-align:left;padding:14px;border:2px solid var(--teal);border-radius:12px;background:white;color:var(--text);font:inherit;font-size:14px;cursor:pointer;overflow-wrap:anywhere;}
+    .gram-appointment strong{font-size:17px;}
+    .gram-appointment time{color:#287575;font-weight:700;}
+    .gram-appointment:hover,.gram-appointment:focus-visible{background:var(--teal-light);border-color:var(--teal-dark);}
+    .gram-details{margin:12px 0;padding:12px;border:1px solid var(--teal);border-radius:10px;font-size:14px;overflow-wrap:anywhere;}
+    .gram-details p{margin:6px 0;}
     .gram-subtotal{margin-top:16px;text-align:right;font-weight:700;}
     #gram-choices .service-chip{
       width:100%;min-height:46px;text-align:left;font:inherit;font-weight:600;
@@ -614,10 +628,19 @@
       <div>
         <div id="gram-lines"></div>
         <p class="gram-subtotal"><span data-i18n="gram_subtotal">Subtotal</span> <output id="gram-subtotal" aria-live="polite">0.00 ֏</output></p>
+        <button type="button" id="gram-link" class="btn-add-staff" data-i18n="gram_link" disabled>Link to appointment</button>
       </div>
     </div>
   </div>
 </section>
+
+<dialog class="stock-dialog" id="gram-appointments" aria-labelledby="gram-link-title">
+  <div class="stock-dialog-head"><h3 id="gram-link-title" data-i18n="gram_link">Link to appointment</h3></div>
+  <strong id="gram-link-summary"></strong>
+  <div id="gram-appointment-list"></div>
+  <div id="gram-link-status" role="status"></div>
+  <form method="dialog" class="stock-dialog-actions"><button class="close-btn" data-i18n="confirm_cancel">Cancel</button></form>
+</dialog>
 
 <div class="page" id="page-stock">
   <div class="stock-heading"><div><h2 data-i18n="stock_title">📦 Stock Levels</h2><p data-i18n="stk_intro">Select a product to check or update its remaining stock.</p></div><button type="button" class="btn-add-staff" id="stock-add-product" data-i18n="stk_add">+ Add product</button></div>
@@ -937,6 +960,11 @@
     <p id="price-picker-sub" style="font-size:13px;color:var(--teal-dark);font-weight:600;margin-bottom:4px"></p>
     <p style="font-size:13px;color:#888;margin-bottom:14px" data-i18n="price_picker_hint">Choose which price applies to this booking.</p>
     <div class="price-picker-grid" id="price-picker-grid"></div>
+    <form id="booking-custom-price-form">
+      <label for="booking-custom-price" data-i18n="custom_price">Custom price (֏)</label>
+      <input id="booking-custom-price" type="text" inputmode="decimal" required pattern="[0-9]+([.,][0-9]{1,2})?" autocomplete="off">
+      <button type="submit" class="close-btn" data-i18n="use_custom_price">Use custom price</button>
+    </form>
   </div>
 </div>
 
@@ -1304,6 +1332,8 @@
       currentRole = null;
       stopDataListeners();
       document.getElementById('gram-rate-picker').close();
+      gramAppointments.close();
+      gramAppointmentList.replaceChildren();
       gramLines.length=0;
       renderGramLines();
       document.getElementById('logged-in-label').style.display='none';
@@ -2251,7 +2281,7 @@
     return getItemDurations(subServicesCache.find(s=>s.id===sel.subSvcId));
   }
 
-  // Walk each leaf: if it has multiple prices → price picker; if it has multiple
+  // Walk each leaf: if it has a price → price picker; if it has multiple
   // durations → duration picker; if it has a price → percentage picker.
   function resolveLeaves(svcId, i){
     const c = ctx();
@@ -2259,7 +2289,7 @@
     if(i >= leaves.length){ finalizeChipSelection(svcId); return; }
     const leaf = leaves[i];
     const prices = getSelectionPrices(leaf);
-    if(prices.length >= 2 && !leaf.chosenPrice){ openPricePicker(svcId, i); return; }
+    if(prices.length && !leaf.chosenPrice){ openPricePicker(svcId, i); return; }
     const durations = getSelectionDurations(leaf);
     if(durations.length >= 2 && !leaf.chosenDuration){ openDurationPicker(svcId, i); return; }
     if(prices.length >= 1 && !leaf.pct){ openPctPicker(svcId, i); return; }
@@ -2281,15 +2311,28 @@
     document.getElementById('price-picker-title').textContent = t('choose_price');
     document.getElementById('price-picker-sub').textContent = `${getLocalizedName(svc)} ▸ ${leafName(leaf)}`;
     const grid = document.getElementById('price-picker-grid');
+    document.getElementById('booking-custom-price-form').reset();
+    const prefix=prices.length===1 ? esc(t('original_price'))+' · ' : '💷 ';
     grid.innerHTML = prices.map((p,idx)=>`
-      <button class="price-pick-btn" onclick="choosePricePick(${idx})">💷 ${esc(String(p))}</button>
+      <button class="price-pick-btn" onclick="choosePricePick(${idx})">${prefix}${esc(String(p))}</button>
     `).join('');
     document.getElementById('price-picker-modal').classList.add('open');
   }
 
   function choosePricePick(idx){
-    const { svcId, i, prices } = pricePickerCtx;
-    ctx().selected[svcId][i].chosenPrice = prices[idx];
+    const original=pricePickerCtx.prices[idx];
+    applyBookingPrice(String(parsePrice(original) ?? original));
+  }
+
+  document.getElementById('booking-custom-price-form').addEventListener('submit',event=>{
+    event.preventDefault();
+    const value=document.getElementById('booking-custom-price').value.replace(',','.');
+    if(pricePickerCtx && Number.isFinite(Number(value)))applyBookingPrice(value);
+  });
+
+  function applyBookingPrice(price){
+    const { svcId, i } = pricePickerCtx;
+    ctx().selected[svcId][i].chosenPrice = price;
     document.getElementById('price-picker-modal').classList.remove('open');
     pricePickerCtx = null;
     resolveLeaves(svcId, i); // same leaf → now resolve its duration/percentage
@@ -3088,6 +3131,7 @@
         <div class="detail"><strong>📅 ${t('det_date')}:</strong> ${fmtDate(a.date)}</div>
         <div class="detail"><strong>⏰ ${t('det_time')}:</strong> ${a.time}</div>
         <div class="detail"><strong>💅 ${t('det_services')}:</strong>${servicesDisplayHtml(a.services, a.bookingPct)}</div>
+      ${gramDetails(a.gramPrices)}
         ${a.notes?`<div class="detail"><strong>📝 ${t('det_notes')}:</strong> ${esc(a.notes)}</div>`:''}
         <div style="display:flex;gap:8px;margin-top:10px">
           <button onclick="closeModal();setTimeout(()=>openEditApptModal('${a.id}'),50)" style="flex:1;padding:8px;border:1.5px solid var(--teal);border-radius:8px;background:var(--teal-light);color:var(--teal-dark);font-size:13px;font-weight:700;cursor:pointer">${t('modal_edit')}</button>
@@ -3263,7 +3307,7 @@
   // Locale-aware, one-string-per-service breakdown of an appointment's services.
   // Preserves any embedded price (@), percentage (~), and promo (!) tags exactly
   // as stored. Used to build both the compact summary and the bulleted list.
-  function localizedServiceLines(services){
+  function localizedServiceLines(services,showPrices=true){
     return (services||[]).map(svcStr=>{
       const match = svcStr.match(/^(.+?)\s*\((.+)\)$/);
       const svcName = localizeServiceName(match ? match[1].trim() : svcStr.trim());
@@ -3271,6 +3315,7 @@
       const parts = match[2].split(',').map(part=>{
         const { text, price, pct, promo } = parseTags(part.trim());
         let out = localizePartText(text);
+        if(!showPrices)return out;
         if(price) out += ` @${price}`;
         if(pct)   out += ` ~${pct}`;
         if(promo && Number(promo)>0) out += ` !${promo}`;
@@ -3434,6 +3479,7 @@
       <div class="detail"><strong>📅 ${t('det_date')}:</strong> ${fmtDate(a.date)}</div>
       <div class="detail"><strong>⏰ ${t('det_time')}:</strong> ${a.time}</div>
       <div class="detail"><strong>💅 ${t('det_services')}:</strong>${servicesDisplayHtml(a.services, a.bookingPct)}</div>
+      ${gramDetails(a.gramPrices)}
       ${a.notes?`<div class="detail"><strong>📝 ${t('det_notes')}:</strong> ${esc(a.notes)}</div>`:''}
     `, id);
   }
@@ -4194,6 +4240,13 @@
       gram_add:'Add service',
       gram_rate:'Price per (g)',
       gram_invalid:'Enter a valid non-negative price per gram.',
+      gram_link:'Link to appointment',
+      gram_prices:'Gram prices',
+      gram_empty_dates:'No appointments in this date range.',
+      gram_replace:'Replace the existing gram prices for this appointment?',
+      gram_linked:'Gram prices linked',
+      gram_failed:'Could not link. Please reopen the list and try again.',
+      gram_saving:'Saving…',
       gram_subtotal:'Subtotal',
       gram_used:'Grams used',
       gram_cost:'Cost',
@@ -4263,6 +4316,7 @@
       opt_picker_hint:'Choose an option, or skip to book without a specific one.',
       opt_picker_skip:'Skip', opt_picker_confirm:'Confirm',
       opt_picker_hint2:'Select one or more, then Confirm. Or Close to unselect this sub-service.', opt_picker_close:'✕ Close & Unselect',
+      original_price:'Continue with original price', custom_price:'Custom price (֏)', use_custom_price:'Use custom price',
       add_price:'+ Add another price', choose_price:'Select a Price', price_picker_hint:'Choose which price applies to this booking.',
       add_duration:'+ Add another duration', choose_duration:'Select a Duration', duration_picker_hint:'Choose which duration applies to this booking.',
       choose_pct:'Select Booking Percentage', pct_picker_hint:'Choose the shop / stylist split for this service.',
@@ -4391,6 +4445,13 @@
       gram_add:'Ավելացնել ծառայություն',
       gram_rate:'Գինը մեկ գրամի համար',
       gram_invalid:'Մուտքագրեք վավեր ոչ բացասական գին։',
+      gram_link:'Կապել այցին',
+      gram_prices:'Գներն ըստ գրամների',
+      gram_empty_dates:'Այս օրերին այցեր չկան։',
+      gram_replace:'Փոխարինե՞լ այս այցի գրամների գները։',
+      gram_linked:'Գները կցված են այցին',
+      gram_failed:'Չհաջողվեց կապել։ Կրկին բացեք ցանկը և փորձեք նորից։',
+      gram_saving:'Պահպանվում է…',
       gram_subtotal:'Ենթագումար',
       gram_used:'Օգտագործված գրամներ',
       gram_cost:'Արժեքը',
@@ -4481,6 +4542,7 @@
       opt_picker_hint:'Ընտրեք մեկ կամ մի քանի տարբերակ, կամ բաց թողեք:',
       opt_picker_skip:'Բաց թողնել', opt_picker_confirm:'Հաստատել',
       opt_picker_hint2:'Ընտրեք մեկ կամ մի քանիսը, ապա հաստատեք: Կամ փակեք՝ չեղարկելու համար:', opt_picker_close:'✕ Փակել և չեղարկել',
+      original_price:'Շարունակել սկզբնական գնով', custom_price:'Այլ գին (֏)', use_custom_price:'Կիրառել նշված գինը',
       add_price:'+ Ավելացնել ևս մեկ գին', choose_price:'Ընտրեք գինը', price_picker_hint:'Ընտրեք, թե որ գինն է կիրառվում այս ամրագրման համար:',
       add_duration:'+ Ավելացնել ևս մեկ տևողություն', choose_duration:'Ընտրեք տևողությունը', duration_picker_hint:'Ընտրեք, թե որ տևողությունն է կիրառվում այս ամրագրման համար:',
       choose_pct:'Ընտրեք ամրագրման տոկոսը', pct_picker_hint:'Ընտրեք սրահի / մասնագետի բաժանումն այս ծառայության համար:',
@@ -4600,6 +4662,13 @@
       gram_add:'Добавить услугу',
       gram_rate:'Цена за грамм',
       gram_invalid:'Введите корректную неотрицательную цену.',
+      gram_link:'Привязать к записи',
+      gram_prices:'Цены по граммам',
+      gram_empty_dates:'За этот период записей нет.',
+      gram_replace:'Заменить расчёт по граммам для этой записи?',
+      gram_linked:'Расчёт привязан к записи',
+      gram_failed:'Не удалось сохранить. Откройте список и повторите попытку.',
+      gram_saving:'Сохранение…',
       gram_subtotal:'Промежуточный итог',
       gram_used:'Использовано граммов',
       gram_cost:'Стоимость',
@@ -4669,6 +4738,7 @@
       opt_picker_hint:'Выберите один или несколько вариантов или пропустите.',
       opt_picker_skip:'Пропустить', opt_picker_confirm:'Подтвердить',
       opt_picker_hint2:'Выберите один или несколько, затем подтвердите. Или закройте, чтобы отменить.', opt_picker_close:'✕ Закрыть и отменить',
+      original_price:'Продолжить с исходной ценой', custom_price:'Своя цена (֏)', use_custom_price:'Применить свою цену',
       add_price:'+ Добавить ещё цену', choose_price:'Выберите цену', price_picker_hint:'Выберите, какая цена применяется к этой записи.',
       add_duration:'+ Добавить ещё длительность', choose_duration:'Выберите длительность', duration_picker_hint:'Выберите, какая длительность применяется к этой записи.',
       choose_pct:'Выберите процент', pct_picker_hint:'Выберите разделение салон / стилист для этой услуги.',
@@ -4822,14 +4892,105 @@
     if(!gramChoices.children.length)gramChoices.textContent=t('no_services_available');
   }
 
+  const gramAppointments=document.getElementById('gram-appointments');
+  const gramAppointmentList=document.getElementById('gram-appointment-list');
+  const gramLink=document.getElementById('gram-link');
+
+  function gramCalculation(){
+    const lines=gramLines.map(({items,rate,grams})=>{
+      const item=items.at(-1);
+      const names={};
+      for(const key of ['name','name_en','name_hy','name_ru']){
+        if(item[key])names[key]=item[key];
+      }
+      return {names,rate,grams,cost:Number(fmt(rate*grams))};
+    });
+    const subtotal=Number(fmt(lines.reduce((sum,line)=>sum+line.cost,0)));
+    return {lines,subtotal};
+  }
+
   function updateGramTotals(){
-    let subtotal=0;
-    gramLines.forEach((line,index)=>{
-      const cost=Number(fmt(line.rate*line.grams));
-      subtotal+=cost;
-      gramLineList.children[index].querySelector('output').textContent=fmt(cost)+' ֏';
+    const {lines,subtotal}=gramCalculation();
+    lines.forEach((line,index)=>{
+      gramLineList.children[index].querySelector('output').textContent=fmt(line.cost)+' ֏';
     });
     document.getElementById('gram-subtotal').textContent=fmt(subtotal)+' ֏';
+    gramLink.disabled=!Number.isFinite(subtotal) || !lines.some(line=>line.grams>0);
+  }
+
+  function gramDetails(calculation){
+    if(!calculation?.lines?.length)return '';
+    const rows=calculation.lines.map(line=>`
+      <p>${esc(getLocalizedName(line.names))}<br>
+      ${esc(String(line.grams))} g × ${esc(String(line.rate))} ֏/g = <b>${fmt(Number(line.cost))} ֏</b></p>`).join('');
+    return `<section class="gram-details"><strong>${t('gram_prices')}</strong>${rows}
+      <strong>${t('gram_subtotal')} · ${fmt(Number(calculation.subtotal))} ֏</strong></section>`;
+  }
+
+  function nearbyAppointments(now){
+    const date=new Date(now);
+    date.setDate(now.getDate()-3);
+    const start=toDateStr(date);
+    date.setDate(date.getDate()+6);
+    const end=toDateStr(date);
+    return appointmentsCache.filter(a=>a.date>=start && a.date<=end);
+  }
+
+  gramLink.addEventListener('click',()=>{
+    const calculation=gramCalculation();
+    calculation.lines=calculation.lines.filter(line=>line.grams>0);
+    document.getElementById('gram-link-summary').textContent=t('gram_subtotal')+' · '+fmt(calculation.subtotal)+' ֏';
+    document.getElementById('gram-link-status').textContent='';
+    gramAppointmentList.replaceChildren();
+    for(const appointment of nearbyAppointments(new Date())){
+      const button=document.createElement('button');
+      button.type='button';
+      button.className='gram-appointment';
+      button.innerHTML=`<strong>${esc(appointment.name)}</strong>
+        <span>${esc(appointment.stylist || '—')}</span>
+        <span>${esc(localizedServiceLines(appointment.services,false).join(', '))}</span>
+        <time>${esc(fmtDate(appointment.date))} · ${esc(appointment.time)}</time>`;
+      button.onclick=()=>linkGramPrices(appointment,calculation);
+      gramAppointmentList.append(button);
+    }
+    if(!gramAppointmentList.children.length)gramAppointmentList.textContent=t('gram_empty_dates');
+    gramAppointments.showModal();
+    gramAppointmentList.scrollTop=0;
+  });
+
+  gramAppointments.addEventListener('cancel',event=>{
+    if(gramAppointments.hasAttribute('aria-busy'))event.preventDefault();
+  });
+
+  async function linkGramPrices(appointment,calculation){
+    if(gramAppointments.hasAttribute('aria-busy'))return;
+    if(appointment.gramPrices && !window.confirm(t('gram_replace')))return;
+    const status=document.getElementById('gram-link-status');
+    gramAppointments.setAttribute('aria-busy','true');
+    const buttons=gramAppointments.querySelectorAll('button');
+    buttons.forEach(button=>button.disabled=true);
+    status.textContent=t('gram_saving');
+    try{
+      const ref=doc(db,'appointments',appointment.id);
+      await runTransaction(db,async transaction=>{
+        const snapshot=await transaction.get(ref);
+        const current=snapshot.data();
+        // Reject stale selections if another laptop changed the booking or linked a calculation.
+        const fields=['name','stylist','date','time','services','gramPrices'];
+        if(!current || fields.some(key=>JSON.stringify(current[key])!==JSON.stringify(appointment[key]))){
+          throw new Error('Appointment changed');
+        }
+        transaction.update(ref,{gramPrices:calculation});
+      });
+      gramAppointments.close();
+      showToast(t('gram_linked')+' · '+appointment.name);
+    }catch(error){
+      console.error('Gram prices',error);
+      status.textContent=t('gram_failed');
+    }finally{
+      buttons.forEach(button=>button.disabled=false);
+      gramAppointments.removeAttribute('aria-busy');
+    }
   }
 
   function renderGramLines(){
@@ -4845,13 +5006,13 @@
       const row=gramLineList.children[index];
       const amount=row.querySelector('input[type="number"]');
       amount.addEventListener('input',()=>{
-        if(!amount.validity.valid)return;
+        if(!amount.validity.valid){gramLink.disabled=true;return;}
         const grams=Number(amount.value);
-        if(!Number.isFinite(grams*line.rate))return;
+        if(!Number.isFinite(grams*line.rate)){gramLink.disabled=true;return;}
         line.grams=grams;
         updateGramTotals();
       });
-      amount.addEventListener('blur',()=>{amount.value=line.grams;});
+      amount.addEventListener('blur',()=>{amount.value=line.grams;updateGramTotals();});
       row.querySelector('button').onclick=()=>{
         gramLines.splice(index,1);
         renderGramLines();
