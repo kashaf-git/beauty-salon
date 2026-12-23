@@ -86,6 +86,15 @@
     .form-group{margin-bottom:20px;}
     label{display:block;font-size:13px;font-weight:600;color:var(--teal-dark);margin-bottom:6px;letter-spacing:.5px;text-transform:uppercase;}
     input[type="text"],input[type="email"],input[type="password"],input[type="date"],select,textarea{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:10px;font-size:14px;color:var(--text);background:var(--grey);transition:border-color .2s,box-shadow .2s;outline:none;}
+    .stylist-picker summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:11px 14px;border:1.5px solid var(--border);border-radius:10px;background:var(--grey);cursor:pointer;overflow-wrap:anywhere;}
+    .stylist-picker summary::-webkit-details-marker{display:none;}
+    .stylist-picker summary::after{content:"";width:7px;height:7px;flex:none;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);}
+    .stylist-picker[open] summary{border-color:var(--teal-dark);}
+    .stylist-picker[open] summary::after{transform:rotate(225deg);}
+    .stylist-options{max-height:min(280px,40vh);overflow-y:auto;margin-top:5px;border:1px solid var(--teal);border-radius:10px;}
+    .stylist-options label{display:flex;align-items:center;gap:10px;padding:10px 14px;min-height:44px;margin:0;cursor:pointer;color:var(--text);font:inherit;text-transform:none;letter-spacing:normal;}
+    .stylist-options label:hover,.stylist-options label:has(:checked){background:var(--teal-light);}
+    .stylist-options input{width:18px;height:18px;flex:none;accent-color:var(--teal-dark);}
     /* time select replacement */
     select#f-time{width:100%;}
     input:focus,select:focus,textarea:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(126,200,200,.2);background:var(--white);}
@@ -692,11 +701,12 @@
         </div>
       </div>
       <div class="form-group">
-        <label data-i18n="lbl_stylist">Stylist / Therapist</label>
-        <select id="f-stylist">
-          <option value="" data-i18n="sel_stylist">— Select Staff Member —</option>
-          <option value="Any Available" data-i18n="opt_any">Any Available</option>
-        </select>
+        <label id="f-stylist-label" data-i18n="lbl_stylist">Stylist / Therapist</label>
+        <input type="hidden" id="f-stylist">
+        <details class="stylist-picker" id="f-stylist-picker">
+          <summary id="f-stylist-summary" aria-labelledby="f-stylist-label f-stylist-summary"></summary>
+          <div class="stylist-options"></div>
+        </details>
       </div>
       <div class="form-group">
         <label data-i18n="lbl_services">Services (select all that apply)</label>
@@ -1033,11 +1043,12 @@
       </div>
     </div>
     <div class="form-group">
-      <label>Stylist / Therapist</label>
-      <select id="ea-stylist">
-        <option value="">— Select Staff Member —</option>
-        <option value="Any Available">Any Available</option>
-      </select>
+      <label id="ea-stylist-label" data-i18n="lbl_stylist">Stylist / Therapist</label>
+        <input type="hidden" id="ea-stylist">
+        <details class="stylist-picker" id="ea-stylist-picker">
+          <summary id="ea-stylist-summary" aria-labelledby="ea-stylist-label ea-stylist-summary"></summary>
+          <div class="stylist-options"></div>
+        </details>
     </div>
     <div class="form-group">
       <label data-i18n="lbl_services">Services (select all that apply)</label>
@@ -1586,17 +1597,68 @@
   });
 
   // ── STAFF DROPDOWN ────────────────────────────────────────────────
+  function stylistNames(value){
+    return (value || '').split(',').map(name=>name.trim()).filter(Boolean);
+  }
+
+  function renderStylistPicker(id,initial){
+    const field=document.getElementById(id);
+    const picker=document.getElementById(id+'-picker');
+    const options=picker.querySelector('.stylist-options');
+    if(initial!==undefined)picker.open=false;
+    const selected=new Set(stylistNames(initial ?? field.value));
+    const any='Any Available';
+    const labels=new Map([[any,t('opt_any')]]);
+    for(const staff of staffCache){
+      if(staff.isStylist===false)continue;
+      const name=getCanonicalStaffName(staff);
+      const specialty=getLocalizedSpecialty(staff);
+      if(name)labels.set(name,getLocalizedStaffName(staff)+(specialty?' - '+specialty:''));
+    }
+    // Preserve names on older bookings even after a staff member leaves.
+    for(const name of selected){
+      if(!labels.has(name))labels.set(name,name);
+    }
+    function sync(){
+      field.value=[...selected].join(', ');
+      picker.querySelector('summary').textContent=[...selected].map(name=>labels.get(name)).join(', ') || t('sel_stylist');
+      for(const input of options.querySelectorAll('input'))input.checked=selected.has(input.value);
+    }
+    options.replaceChildren();
+    for(const [name,label] of labels){
+      const row=document.createElement('label');
+      const checkbox=document.createElement('input');
+      checkbox.type='checkbox';
+      checkbox.value=name;
+      checkbox.onchange=()=>{
+        if(checkbox.checked){
+          if(name===any)selected.clear();
+          else selected.delete(any);
+          selected.add(name);
+        }else selected.delete(name);
+        sync();
+      };
+      row.append(checkbox,label);
+      options.append(row);
+    }
+    sync();
+  }
+
   function renderStaffDropdown(){
-    const sel=document.getElementById('f-stylist'),cur=sel.value;
-    sel.innerHTML=`<option value="">${t('sel_stylist')}</option><option value="Any Available">${t('opt_any')}</option>`;
-    staffCache.filter(s=>s.isStylist!==false).forEach(s=>{
-      const o=document.createElement('option');
-      o.value=getCanonicalStaffName(s); // stable English name for storage/matching
-      const spec=getLocalizedSpecialty(s);
-      o.textContent=getLocalizedStaffName(s)+(spec?` - ${spec}`:'');
-      sel.appendChild(o);
+    renderStylistPicker('f-stylist');
+    if(document.getElementById('edit-appt-modal').classList.contains('open'))renderStylistPicker('ea-stylist');
+  }
+
+  for(const picker of document.querySelectorAll('.stylist-picker')){
+    document.addEventListener('click',event=>{
+      if(!picker.contains(event.target))picker.open=false;
     });
-    if(cur) sel.value=cur;
+    picker.addEventListener('keydown',event=>{
+      if(event.key==='Escape' && picker.open){
+        picker.open=false;
+        picker.querySelector('summary').focus();
+      }
+    });
   }
 
   // ── BOOK APPOINTMENT ──────────────────────────────────────────────
@@ -1671,11 +1733,11 @@
     const [hh,mm] = time.split(':').map(n=>parseInt(n,10));
     const newStart = hh*60 + (mm||0);
     const newEnd   = newStart + getApptDuration(services);
-    const target = stylist.trim().toLowerCase();
+    const targets = stylistNames(stylist.toLowerCase());
     return appointmentsCache.find(a=>{
       if(ignoreId && a.id===ignoreId) return false;
       if(a.date!==date) return false;
-      if(!a.stylist || a.stylist.trim().toLowerCase()!==target) return false;
+      if(!stylistNames(a.stylist).some(name=>targets.includes(name.toLowerCase())))return false;
       const [ah,am] = (a.time||'0:0').split(':').map(n=>parseInt(n,10));
       const aStart = ah*60 + (am||0);
       const aEnd   = aStart + getApptDuration(a.services);
@@ -1725,7 +1787,7 @@
       document.getElementById('f-name').value='';
       document.getElementById('f-date').value=toDateStr(today);
       document.getElementById('f-time').value='';
-      document.getElementById('f-stylist').value='';
+      renderStylistPicker('f-stylist','');
       document.getElementById('f-notes').value='';
       setAdhocPromo(0); // clear ad-hoc promo selection for the next booking
       // Reset chips
@@ -3071,11 +3133,11 @@
     const windowEnd   = refMinutes + DEFAULT_DURATION_MIN;
 
     list.innerHTML = stylists.map(s=>{
-      const fullName = `${s.firstName} ${s.surname}`;
+      const fullName = getCanonicalStaffName(s);
       // Find this stylist's appointments TODAY
       const appts = appointmentsCache.filter(a=>
         a.date===todayStr &&
-        a.stylist && a.stylist.trim().toLowerCase()===fullName.trim().toLowerCase()
+        stylistNames(a.stylist).some(name=>name.toLowerCase()===fullName.toLowerCase())
       );
       // Busy if any appointment overlaps the look-ahead window (uses real durations)
       let busy = false;
@@ -3529,17 +3591,7 @@
     document.getElementById('ea-time').value=a.time||'';
     document.getElementById('ea-notes').value=a.notes||'';
 
-    // Populate stylist dropdown
-    const sel=document.getElementById('ea-stylist');
-    sel.innerHTML=`<option value="">${t('sel_stylist')}</option><option value="Any Available">${t('opt_any')}</option>`;
-    staffCache.filter(s=>s.isStylist!==false).forEach(s=>{
-      const o=document.createElement('option');
-      o.value=getCanonicalStaffName(s);
-      const spec=getLocalizedSpecialty(s);
-      o.textContent=getLocalizedStaffName(s)+(spec?` - ${spec}`:'');
-      sel.appendChild(o);
-    });
-    sel.value=a.stylist||'';
+    renderStylistPicker('ea-stylist',a.stylist || '');
 
     // Load services into the dynamic edit chip system (supports sub / sub-sub)
     activeChipCtx = 'edit';
